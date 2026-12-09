@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Chroma Split effects, Zoom & Twirl Chroma Split transitions, nine light leak transitions, one-word CornFeed name
+
 ## 0.4.1
 
 - First release from GitHub: signed automatic updates, one-line installer, CornFeed.jsx for EffectCraft.
