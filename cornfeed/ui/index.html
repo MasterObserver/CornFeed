@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corn Feed</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand" aria-label="Corn Feed">
+      <img src="icon.png" alt="" class="logo">
+      <span class="word">Corn Feed</span>
+    </div>
+    <button id="conn" class="pill" type="button" aria-live="polite" title="FilmCraft connection">
+      <span class="dot"></span><span class="txt">Connecting…</span>
+    </button>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="browse" class="on" aria-selected="true">Browse</button>
+      <button role="tab" data-tab="edit" aria-selected="false">Edit <span id="edit-count" class="count" hidden></span></button>
+      <button role="tab" data-tab="library" aria-selected="false">Library</button>
+      <button role="tab" data-tab="tools" aria-selected="false">Tools</button>
+      <button role="tab" data-tab="settings" aria-selected="false">Settings <span id="upd-dot" class="badge-dot" hidden title="Update available"></span></button>
+    </nav>
+  </header>
+
+  <!-- Browse -->
+  <section id="tab-browse" class="tab on" role="tabpanel" aria-label="Browse">
+    <aside class="side" id="side" aria-label="Categories"></aside>
+    <div class="main">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search animations, transitions…" aria-label="Search">
+        <div class="seg" role="group" aria-label="Show">
+          <button data-filter="all" class="on">All</button>
+          <button data-filter="in">In</button>
+          <button data-filter="out">Out</button>
+          <button data-filter="loop">Loop</button>
+          <button data-filter="transition">Cuts</button>
+        </div>
+        <label class="size" title="Card size"><input id="cardsize" type="range" min="110" max="240" value="150" aria-label="Card size"></label>
+      </div>
+      <div id="grid" class="grid" role="list" aria-label="Items"></div>
+      <div id="empty" class="empty" hidden></div>
+    </div>
+  </section>
+
+  <!-- Edit -->
+  <section id="tab-edit" class="tab" role="tabpanel" aria-label="Edit">
+    <div id="edit" class="pane"></div>
+  </section>
+
+  <!-- Library -->
+  <section id="tab-library" class="tab" role="tabpanel" aria-label="Library">
+    <div class="main">
+      <div class="toolbar">
+        <input id="lib-search" type="search" placeholder="Search your library…" aria-label="Search library">
+        <button id="lib-scan" class="btn" type="button">Rescan</button>
+        <button id="lib-add" class="btn" type="button">Add folder…</button>
+      </div>
+      <div id="lib-note" class="note"></div>
+      <div id="lib-grid" class="grid" role="list" aria-label="Library items"></div>
+    </div>
+    <aside id="lib-detail" class="detail" aria-label="Item details" hidden></aside>
+  </section>
+
+  <!-- Tools -->
+  <section id="tab-tools" class="tab" role="tabpanel" aria-label="Tools">
+    <div id="tools" class="pane"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="tab-settings" class="tab" role="tabpanel" aria-label="Settings">
+    <div id="settings" class="pane"></div>
+  </section>
+
+  <footer class="status" id="status" role="status" aria-live="polite"></footer>
+</div>
+<div id="toast" class="toast" role="alert" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

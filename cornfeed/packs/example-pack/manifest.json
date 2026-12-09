@@ -1,0 +1,167 @@
+{
+  "schema": "cornfeed.pack/1",
+  "id": "example.pack",
+  "name": "Example Pack",
+  "version": "1.0.0",
+  "author": "You",
+  "description": "Duplicate this folder to start your own pack. Change the id, edit the items, press Reload Packs.",
+  "minAppVersion": "0.2.0",
+  "hosts": [
+    "aeft",
+    "ppro",
+    "filmcraft"
+  ],
+  "categories": [
+    {
+      "id": "moves",
+      "name": "Moves"
+    },
+    {
+      "id": "loops",
+      "name": "Loops"
+    },
+    {
+      "id": "sound",
+      "name": "Sound"
+    },
+    {
+      "id": "overlays",
+      "name": "Overlays"
+    }
+  ],
+  "items": [
+    {
+      "id": "hop",
+      "type": "animation",
+      "name": "Hop",
+      "category": "moves",
+      "tags": [
+        "bouncy",
+        "example"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.7,
+      "easing": "back",
+      "controls": [
+        {
+          "key": "height",
+          "name": "Hop Height",
+          "type": "slider",
+          "default": 120,
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "direction",
+          "name": "Direction",
+          "type": "dropdown",
+          "options": [
+            "From Below",
+            "From Above"
+          ],
+          "default": 1
+        },
+        {
+          "key": "squash",
+          "name": "Squash",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "position": "[0, (c.direction == 1 ? 1 : -1) * c.height * a * dir]",
+        "scale": "c.squash ? [1 + 0.25*a, 1 - 0.25*a] : 1",
+        "opacity": "a > 0.95 ? 0 : 1"
+      }
+    },
+    {
+      "id": "tilt-fade",
+      "type": "animation",
+      "name": "Tilt Fade",
+      "category": "moves",
+      "tags": [
+        "subtle",
+        "example"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Tilt",
+          "type": "angle",
+          "default": 12
+        }
+      ],
+      "formulas": {
+        "rotation": "c.angle * a * dir",
+        "opacity": "1 - a"
+      }
+    },
+    {
+      "id": "bob",
+      "type": "animation",
+      "name": "Bob",
+      "category": "loops",
+      "tags": [
+        "loop",
+        "example"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount",
+          "type": "slider",
+          "default": 8,
+          "min": 0,
+          "max": 500
+        },
+        {
+          "key": "speed",
+          "name": "Bobs per second",
+          "type": "slider",
+          "default": 1.5,
+          "min": 0,
+          "max": 20,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "position": "[0, Math.abs(Math.sin(t * Math.PI * c.speed)) * -c.amount]"
+      }
+    },
+    {
+      "id": "soft-whoosh",
+      "type": "audio",
+      "name": "Soft Whoosh",
+      "category": "sound",
+      "tags": [
+        "whoosh",
+        "example"
+      ],
+      "file": "audio/soft-whoosh.wav"
+    },
+    {
+      "id": "warm-leak",
+      "type": "image",
+      "name": "Warm Light Leak",
+      "category": "overlays",
+      "tags": [
+        "overlay",
+        "example"
+      ],
+      "file": "overlays/warm-leak.png",
+      "preview": "previews/warm-leak.jpg"
+    }
+  ]
+}

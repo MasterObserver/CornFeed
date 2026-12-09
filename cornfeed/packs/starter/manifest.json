@@ -1,0 +1,1657 @@
+{
+  "schema": "cornfeed.pack/1",
+  "id": "cornfeed.starter",
+  "name": "Starter Animations",
+  "version": "1.0.0",
+  "author": "Corn Feed",
+  "description": "Built-in live animations, text animations and transitions.",
+  "minAppVersion": "0.2.0",
+  "hosts": [
+    "aeft",
+    "filmcraft"
+  ],
+  "categories": [
+    {
+      "id": "basic",
+      "name": "Basic"
+    },
+    {
+      "id": "slide",
+      "name": "Slide"
+    },
+    {
+      "id": "scale",
+      "name": "Scale"
+    },
+    {
+      "id": "rotate",
+      "name": "Rotate"
+    },
+    {
+      "id": "blur",
+      "name": "Blur"
+    },
+    {
+      "id": "wipe",
+      "name": "Wipe"
+    },
+    {
+      "id": "loop",
+      "name": "Loop"
+    },
+    {
+      "id": "text",
+      "name": "Text"
+    },
+    {
+      "id": "transitions",
+      "name": "Transitions"
+    }
+  ],
+  "items": [
+    {
+      "id": "fade",
+      "type": "animation",
+      "name": "Fade",
+      "category": "basic",
+      "tags": [
+        "basic"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "sine",
+      "controls": [],
+      "formulas": {
+        "opacity": "1-a"
+      }
+    },
+    {
+      "id": "slide-up",
+      "type": "animation",
+      "name": "Slide Up",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 3000
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "position": "[0, c.distance*a*dir]",
+        "opacity": "c.fade ? 1-a : 1"
+      }
+    },
+    {
+      "id": "slide-down",
+      "type": "animation",
+      "name": "Slide Down",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 3000
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "position": "[0, -c.distance*a*dir]",
+        "opacity": "c.fade ? 1-a : 1"
+      }
+    },
+    {
+      "id": "slide-left",
+      "type": "animation",
+      "name": "Slide Left",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 250,
+          "min": 0,
+          "max": 4000
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "position": "[c.distance*a*dir, 0]",
+        "opacity": "c.fade ? 1-a : 1"
+      }
+    },
+    {
+      "id": "slide-right",
+      "type": "animation",
+      "name": "Slide Right",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 250,
+          "min": 0,
+          "max": 4000
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "position": "[-c.distance*a*dir, 0]",
+        "opacity": "c.fade ? 1-a : 1"
+      }
+    },
+    {
+      "id": "offscreen-left",
+      "type": "animation",
+      "name": "Offscreen Left",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.8,
+      "easing": "expo",
+      "controls": [],
+      "formulas": {
+        "position": "[-cw*a, 0]"
+      }
+    },
+    {
+      "id": "offscreen-right",
+      "type": "animation",
+      "name": "Offscreen Right",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.8,
+      "easing": "expo",
+      "controls": [],
+      "formulas": {
+        "position": "[cw*a, 0]"
+      }
+    },
+    {
+      "id": "rise-blur",
+      "type": "animation",
+      "name": "Rise & Blur",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.7,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 80,
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 30,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "position": "[0, c.distance*a*dir]",
+        "opacity": "1-a",
+        "blur": "c.blur*a"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "animation",
+      "name": "Drop",
+      "category": "slide",
+      "tags": [
+        "slide"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.9,
+      "easing": "bounce",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 400,
+          "min": 0,
+          "max": 3000
+        }
+      ],
+      "formulas": {
+        "position": "[0, -c.distance*a*dir]",
+        "opacity": "a > 0.98 ? 0 : 1"
+      }
+    },
+    {
+      "id": "scale",
+      "type": "animation",
+      "name": "Scale",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "scale",
+          "name": "From / To Scale %",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "scale": "1 - a*(1 - c.scale/100)",
+        "opacity": "c.fade ? 1-a : 1"
+      }
+    },
+    {
+      "id": "pop",
+      "type": "animation",
+      "name": "Pop",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "back",
+      "controls": [
+        {
+          "key": "scale",
+          "name": "From / To Scale %",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "scale": "1 - a*(1 - c.scale/100)",
+        "opacity": "a > 0.9 ? 0 : 1"
+      }
+    },
+    {
+      "id": "zoom",
+      "type": "animation",
+      "name": "Zoom",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "scale",
+          "name": "From / To Scale %",
+          "type": "slider",
+          "default": 250,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 20,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "1 + a*(c.scale/100 - 1)",
+        "opacity": "1-a",
+        "blur": "c.blur*a"
+      }
+    },
+    {
+      "id": "flip-x",
+      "type": "animation",
+      "name": "Flip Horizontal",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "cubic",
+      "controls": [],
+      "formulas": {
+        "scale": "[1-a, 1]"
+      }
+    },
+    {
+      "id": "flip-y",
+      "type": "animation",
+      "name": "Flip Vertical",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "cubic",
+      "controls": [],
+      "formulas": {
+        "scale": "[1, 1-a]"
+      }
+    },
+    {
+      "id": "stretch",
+      "type": "animation",
+      "name": "Stretch",
+      "category": "scale",
+      "tags": [
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "elastic",
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount %",
+          "type": "slider",
+          "default": 60,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "scale": "[1 + a*c.amount/100, 1 - a*c.amount/100*0.8]",
+        "opacity": "1-a"
+      }
+    },
+    {
+      "id": "spin",
+      "type": "animation",
+      "name": "Spin",
+      "category": "rotate",
+      "tags": [
+        "rotate"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.7,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "slider",
+          "default": 180,
+          "min": -1440,
+          "max": 1440
+        }
+      ],
+      "formulas": {
+        "scale": "1-a",
+        "rotation": "c.angle*a*dir"
+      }
+    },
+    {
+      "id": "rotate",
+      "type": "animation",
+      "name": "Rotate",
+      "category": "rotate",
+      "tags": [
+        "rotate"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "back",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "slider",
+          "default": 25,
+          "min": -360,
+          "max": 360
+        }
+      ],
+      "formulas": {
+        "rotation": "-c.angle*a*dir",
+        "opacity": "1-a"
+      }
+    },
+    {
+      "id": "swing",
+      "type": "animation",
+      "name": "Swing",
+      "category": "rotate",
+      "tags": [
+        "rotate"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "elastic",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "slider",
+          "default": 60,
+          "min": -360,
+          "max": 360
+        }
+      ],
+      "formulas": {
+        "rotation": "c.angle*a*dir",
+        "opacity": "a > 0.95 ? 0 : 1"
+      }
+    },
+    {
+      "id": "blur",
+      "type": "animation",
+      "name": "Blur",
+      "category": "blur",
+      "tags": [
+        "blur"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.5,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "opacity": "1-a",
+        "blur": "c.blur*a"
+      }
+    },
+    {
+      "id": "wipe-right",
+      "type": "animation",
+      "name": "Wipe Right",
+      "category": "wipe",
+      "tags": [
+        "wipe"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "feather",
+          "name": "Feather",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "wipe": "a*100",
+        "wipeAngle": "dir > 0 ? 270 : 90",
+        "wipeFeather": "c.feather"
+      }
+    },
+    {
+      "id": "wipe-left",
+      "type": "animation",
+      "name": "Wipe Left",
+      "category": "wipe",
+      "tags": [
+        "wipe"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "feather",
+          "name": "Feather",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "wipe": "a*100",
+        "wipeAngle": "dir > 0 ? 90 : 270",
+        "wipeFeather": "c.feather"
+      }
+    },
+    {
+      "id": "wipe-up",
+      "type": "animation",
+      "name": "Wipe Up",
+      "category": "wipe",
+      "tags": [
+        "wipe"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "feather",
+          "name": "Feather",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "wipe": "a*100",
+        "wipeAngle": "dir > 0 ? 180 : 0",
+        "wipeFeather": "c.feather"
+      }
+    },
+    {
+      "id": "wipe-down",
+      "type": "animation",
+      "name": "Wipe Down",
+      "category": "wipe",
+      "tags": [
+        "wipe"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "quint",
+      "controls": [
+        {
+          "key": "feather",
+          "name": "Feather",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "wipe": "a*100",
+        "wipeAngle": "dir > 0 ? 0 : 180",
+        "wipeFeather": "c.feather"
+      }
+    },
+    {
+      "id": "wipe-slide",
+      "type": "animation",
+      "name": "Wipe & Slide",
+      "category": "wipe",
+      "tags": [
+        "wipe"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.7,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 120,
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "feather",
+          "name": "Feather",
+          "type": "slider",
+          "default": 60,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "position": "[-c.distance*a*dir, 0]",
+        "wipe": "a*100",
+        "wipeAngle": "dir > 0 ? 270 : 90",
+        "wipeFeather": "c.feather"
+      }
+    },
+    {
+      "id": "wiggle",
+      "type": "animation",
+      "name": "Wiggle",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "frequency",
+          "name": "Frequency",
+          "type": "slider",
+          "default": 2,
+          "min": 0,
+          "max": 30,
+          "step": 0.1
+        },
+        {
+          "key": "amount",
+          "name": "Amount",
+          "type": "slider",
+          "default": 20,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "position": "[nz(t*c.frequency + 13.7)*c.amount, nz(t*c.frequency + 91.3)*c.amount]"
+      }
+    },
+    {
+      "id": "jitter",
+      "type": "animation",
+      "name": "Jitter",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "frequency",
+          "name": "Frequency",
+          "type": "slider",
+          "default": 12,
+          "min": 0,
+          "max": 60,
+          "step": 0.1
+        },
+        {
+          "key": "amount",
+          "name": "Amount",
+          "type": "slider",
+          "default": 6,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "position": "[nz(t*c.frequency + 3.1)*c.amount, nz(t*c.frequency + 47.9)*c.amount]",
+        "rotation": "nz(t*c.frequency + 71.2)*c.amount*0.3"
+      }
+    },
+    {
+      "id": "float",
+      "type": "animation",
+      "name": "Float",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount",
+          "type": "slider",
+          "default": 20,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 3,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "position": "[0, Math.sin(t*Math.PI*2/Math.max(c.period, 0.01))*c.amount]"
+      }
+    },
+    {
+      "id": "pulse",
+      "type": "animation",
+      "name": "Pulse",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount %",
+          "type": "slider",
+          "default": 10,
+          "min": 0,
+          "max": 200
+        },
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 1,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "scale": "1 + (Math.sin(t*Math.PI*2/Math.max(c.period, 0.01) - Math.PI/2)*0.5 + 0.5)*c.amount/100"
+      }
+    },
+    {
+      "id": "heartbeat",
+      "type": "animation",
+      "name": "Heartbeat",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount %",
+          "type": "slider",
+          "default": 12,
+          "min": 0,
+          "max": 200
+        },
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 1.2,
+          "min": 0.2,
+          "max": 30,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "scale": "1 + c.amount/100*(Math.exp(-Math.pow(((t/Math.max(c.period,0.01))%1 - 0.1)/0.05, 2)) + 0.6*Math.exp(-Math.pow(((t/Math.max(c.period,0.01))%1 - 0.3)/0.05, 2)))"
+      }
+    },
+    {
+      "id": "spin-loop",
+      "type": "animation",
+      "name": "Spin",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "speed",
+          "name": "Degrees / sec",
+          "type": "slider",
+          "default": 90,
+          "min": -3600,
+          "max": 3600
+        }
+      ],
+      "formulas": {
+        "rotation": "t*c.speed"
+      }
+    },
+    {
+      "id": "sway",
+      "type": "animation",
+      "name": "Sway",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Angle",
+          "type": "slider",
+          "default": 8,
+          "min": 0,
+          "max": 180
+        },
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 2,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "rotation": "Math.sin(t*Math.PI*2/Math.max(c.period, 0.01))*c.amount"
+      }
+    },
+    {
+      "id": "breathe",
+      "type": "animation",
+      "name": "Breathe",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Fade %",
+          "type": "slider",
+          "default": 50,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 2,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "opacity": "1 - (Math.sin(t*Math.PI*2/Math.max(c.period, 0.01) - Math.PI/2)*0.5 + 0.5)*c.amount/100"
+      }
+    },
+    {
+      "id": "blink",
+      "type": "animation",
+      "name": "Blink",
+      "category": "loop",
+      "tags": [
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "period",
+          "name": "Period (s)",
+          "type": "slider",
+          "default": 0.6,
+          "min": 0.05,
+          "max": 30,
+          "step": 0.05
+        },
+        {
+          "key": "low",
+          "name": "Off Opacity %",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "formulas": {
+        "opacity": "(Math.floor(t/Math.max(c.period, 0.01)*2) % 2 == 0) ? 1 : c.low/100"
+      }
+    },
+    {
+      "id": "typewriter",
+      "type": "text-animation",
+      "name": "Typewriter",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1.2,
+      "easing": "linear",
+      "mode": "start",
+      "basedOn": "characters",
+      "controls": [],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "fade-letters",
+      "type": "text-animation",
+      "name": "Fade by Letter",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "sine",
+      "mode": "offset",
+      "basedOn": "characters",
+      "controls": [],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "rise-letters",
+      "type": "text-animation",
+      "name": "Rise by Letter",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "cubic",
+      "mode": "offset",
+      "basedOn": "characters",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 60,
+          "min": -1000,
+          "max": 1000
+        }
+      ],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Position 3D",
+          "formula": "[0, c.distance*dir, 0]"
+        }
+      ]
+    },
+    {
+      "id": "blur-words",
+      "type": "text-animation",
+      "name": "Blur by Word",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "cubic",
+      "mode": "offset",
+      "basedOn": "words",
+      "controls": [
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Blur",
+          "formula": "[c.blur, c.blur]"
+        }
+      ]
+    },
+    {
+      "id": "scale-letters",
+      "type": "text-animation",
+      "name": "Scale by Letter",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.9,
+      "easing": "back",
+      "mode": "offset",
+      "basedOn": "characters",
+      "controls": [],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Scale 3D",
+          "value": [
+            0,
+            0,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rotate-letters",
+      "type": "text-animation",
+      "name": "Rotate by Letter",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "back",
+      "mode": "offset",
+      "basedOn": "characters",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "slider",
+          "default": 90,
+          "min": -720,
+          "max": 720
+        }
+      ],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Rotation",
+          "formula": "c.angle*dir"
+        }
+      ]
+    },
+    {
+      "id": "tracking",
+      "type": "text-animation",
+      "name": "Tracking",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "expo",
+      "mode": "amount",
+      "basedOn": "characters",
+      "controls": [
+        {
+          "key": "tracking",
+          "name": "Tracking",
+          "type": "slider",
+          "default": 60,
+          "min": -200,
+          "max": 1000
+        }
+      ],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Tracking Amount",
+          "formula": "c.tracking"
+        }
+      ]
+    },
+    {
+      "id": "line-by-line",
+      "type": "text-animation",
+      "name": "Line by Line",
+      "category": "text",
+      "tags": [
+        "text"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 1,
+      "easing": "quint",
+      "mode": "offset",
+      "basedOn": "lines",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance",
+          "type": "slider",
+          "default": 40,
+          "min": -1000,
+          "max": 1000
+        }
+      ],
+      "props": [
+        {
+          "property": "ADBE Text Opacity",
+          "value": 0
+        },
+        {
+          "property": "ADBE Text Position 3D",
+          "formula": "[0, c.distance*dir, 0]"
+        }
+      ]
+    },
+    {
+      "id": "zoom-in",
+      "type": "transition",
+      "name": "Zoom In",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.8,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 300,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1 + k*(c.zoom/100 - 1) : 1/(1 + k*(c.zoom/100 - 1))",
+        "blur": "k*c.blur"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "zoom-out",
+      "type": "transition",
+      "name": "Zoom Out",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.8,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 300,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1/(1 + k*(c.zoom/100 - 1)) : 1 + k*(c.zoom/100 - 1)",
+        "blur": "k*c.blur"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "whip-left",
+      "type": "transition",
+      "name": "Whip Left",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "position": "[-s*cw*c.distance/100, 0]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "90"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "whip-right",
+      "type": "transition",
+      "name": "Whip Right",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "position": "[s*cw*c.distance/100, 0]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "90"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "whip-up",
+      "type": "transition",
+      "name": "Whip Up",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "position": "[0, -s*ch*c.distance/100]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "0"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "whip-down",
+      "type": "transition",
+      "name": "Whip Down",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 150,
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "formulas": {
+        "position": "[0, s*ch*c.distance/100]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "0"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "spin-tr",
+      "type": "transition",
+      "name": "Spin",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.7,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "slider",
+          "default": 180,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 120,
+          "min": 100,
+          "max": 500
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 20,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "1 + k*(c.zoom/100 - 1)",
+        "rotation": "s*c.angle",
+        "blur": "k*c.blur"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "blur-tr",
+      "type": "transition",
+      "name": "Blur",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.6,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 80,
+          "min": 0,
+          "max": 500
+        }
+      ],
+      "formulas": {
+        "blur": "k*c.blur"
+      }
+    },
+    {
+      "id": "flash",
+      "type": "transition",
+      "name": "Flash",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.4,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "formulas": {
+        "opacity": "k*c.intensity/100"
+      },
+      "solid": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "dip-black",
+      "type": "transition",
+      "name": "Dip to Black",
+      "category": "transitions",
+      "tags": [
+        "transition"
+      ],
+      "duration": 0.8,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "formulas": {
+        "opacity": "k*c.intensity/100"
+      },
+      "solid": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}
