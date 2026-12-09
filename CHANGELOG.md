@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- First release from GitHub: signed automatic updates, one-line installer, CornFeed.jsx for EffectCraft.
+
 ## 0.4.0 "Cob"
 
 - **Corn Feed inside EffectCraft**: a dockable panel in EffectCraft's Window menu (Window > Corn Feed.jsx),
