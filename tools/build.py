@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Corn Feed release into dist/:
+"""Build a CornFeed release into dist/:
 
     python3 tools/build.py [--key-file signing.key | --public-key HEX] [--version X.Y.Z]
 
@@ -93,7 +93,7 @@ def main():
     with open(os.path.join(a.out, "SHA256SUMS"), "w") as f:
         for p in outs:
             f.write("%s  %s\n" % (sha256(p), os.path.basename(p)))
-    print("built Corn Feed %s (%s)" % (version, "update key " + pub[:16] + "…" if pub else "no update key"))
+    print("built CornFeed %s (%s)" % (version, "update key " + pub[:16] + "…" if pub else "no update key"))
     for p in outs:
         print("  %s" % os.path.relpath(p, ROOT))
     return 0

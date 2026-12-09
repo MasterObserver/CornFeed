@@ -1,4 +1,4 @@
-"""Where FilmCraft, EffectCraft and Corn Feed keep things on this machine."""
+"""Where FilmCraft, EffectCraft and CornFeed keep things on this machine."""
 
 import os
 import shutil
@@ -82,7 +82,7 @@ def filmcraft_templates_dir():
 
 
 def cornfeed_home():
-    """Corn Feed's own install and data root (versions, packs, library cache, state)."""
+    """CornFeed's own install and data root (versions, packs, library cache, state)."""
     v = os.environ.get("CORNFEED_HOME")
     if v:
         return os.path.abspath(os.path.expanduser(v))
@@ -90,6 +90,7 @@ def cornfeed_home():
     if plat == "windows":
         return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(_home(), "AppData", "Local"), "CornFeed")
     if plat == "macos":
+        # keeps its 0.4 name: updates from older versions install into this same folder
         return os.path.join(_home(), "Library", "Application Support", "Corn Feed")
     base = os.environ.get("XDG_DATA_HOME") or os.path.join(_home(), ".local", "share")
     return os.path.join(base, "cornfeed")
@@ -119,7 +120,7 @@ def user_packs_dir():
 def user_library_dir():
     """Default folder for the user's own items (AE projects, templates, media). Visible on purpose."""
     docs = os.path.join(_home(), "Documents")
-    return os.path.join(docs if os.path.isdir(docs) else _home(), "Corn Feed Library")
+    return os.path.join(docs if os.path.isdir(docs) else _home(), "CornFeed Library")
 
 
 def bin_dir():
@@ -185,5 +186,5 @@ def shared_render_dir():
     for d in ("Videos", "Movies", "Documents"):
         base = os.path.join(_home(), d)
         if os.path.isdir(base):
-            return os.path.join(base, "Corn Feed Renders")
+            return os.path.join(base, "CornFeed Renders")
     return os.path.join(cache_dir(), "renders")

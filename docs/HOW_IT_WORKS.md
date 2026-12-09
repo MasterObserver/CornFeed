@@ -1,11 +1,11 @@
-# How Corn Feed for FilmCraft works
+# How CornFeed for FilmCraft works
 
 ```
- ┌──────────── Corn Feed panel (browser app window, 127.0.0.1 only) ────────────┐
+ ┌──────────── CornFeed panel (browser app window, 127.0.0.1 only) ────────────┐
  │ Browse · Edit · Library · Tools · Settings          ui/app.js                 │
  └───────────────▲───────────────────────────────────────────────────────────────┘
                  │ JSON + per-run token                     server.py
- ┌───────────────┴───────────────────── Corn Feed service ────────────────────────┐
+ ┌───────────────┴───────────────────── CornFeed service ────────────────────────┐
  │ packs.py  catalog          bake.py  frames → fewest exact keys   fcpreset.py   │
  │ formulas.py safe evaluator  easing.py                    compile.py (preset bin)│
  │ fc.py  read / apply / retime / transitions / moves       state.py (clip state)  │
@@ -27,7 +27,7 @@
    strongest). Ramer–Douglas–Peucker keeps only the keys needed to stay within a visual tolerance
    (¼ px, 0.08 % scale, 0.05°, 0.2 % opacity) on every frame.
 3. **Write.** Motion/Opacity start from the clip's own values (a picture-in-picture stays where you put
-   it). Corn Feed's previous standard effects are removed by index, stale keys outside a trimmed clip
+   it). CornFeed's previous standard effects are removed by index, stale keys outside a trimmed clip
    are deleted, then one preset sized to the clip (Scale mode, the clip's own frame size so FilmCraft
    maps it 1:1) is imported from a scratch file that FilmCraft does not copy into its library,
    applied with `presets.apply` (one undo step), and deleted. Re-applying over an earlier animation
@@ -53,7 +53,7 @@ wraps the picture around instead of showing black edges.
 `link.py` reads `agent-connection.json` from FilmCraft's data folder (published while
 *Let AI agents use this window* is on), reads the owner-only token file, and signs in with the
 `auth.challenge` handshake: HMAC-SHA256 proofs over both nonces, FilmCraft proving itself first.
-Corn Feed sends nothing to a server that can't. A `--control` port with
+CornFeed sends nothing to a server that can't. A `--control` port with
 `FILMCRAFT_CONTROL_TOKEN` and a headless `filmcraft-cli mcp` session are the fallbacks for scripts and
 tests; the panel never falls back to headless on its own, so it can't edit a project you can't see.
 

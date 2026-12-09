@@ -1,7 +1,7 @@
 """Signed updates for the app and its packs.
 
 A release publishes a *channel manifest* next to its files (``channel-stable.json`` plus
-``channel-stable.json.sig``, an Ed25519 signature over the manifest's exact bytes). Corn Feed:
+``channel-stable.json.sig``, an Ed25519 signature over the manifest's exact bytes). CornFeed:
 
 1. downloads the manifest and its signature (HTTPS, or a local folder / ``file://`` for testing);
 2. verifies the signature against the public key built into this release, so a hijacked download
@@ -70,7 +70,7 @@ def _ssl_context():
 
     The python.org installer for macOS ships without any (until you run its "Install Certificates"
     command), so when the default store is empty we load certifi if it's there, otherwise the
-    macOS system roots exported with ``security``, cached under Corn Feed's cache folder.
+    macOS system roots exported with ``security``, cached under CornFeed's cache folder.
     """
     global _SSL
     if _SSL is not None:
@@ -196,7 +196,7 @@ def check(cfg=None, public_key=None):
     except ValueError:
         raise UpdateError("the channel manifest is not valid JSON")
     if not isinstance(man, dict) or man.get("schema") != SCHEMA:
-        raise UpdateError("not a Corn Feed channel manifest")
+        raise UpdateError("not a CornFeed channel manifest")
     app = man.get("app") if isinstance(man.get("app"), dict) else None
     res = {"configured": True, "signed": signed, "url": url, "current": VERSION, "published": man.get("published"),
            "app": None, "packs": [], "checked": time.time()}
@@ -413,17 +413,19 @@ def apply(result, app=True, packs=None, log=print):
     """Download and install what ``check`` found. ``packs``: ids to update (None = all)."""
     done = {"app": None, "packs": [], "restart": False}
     with tempfile.TemporaryDirectory(prefix="cornfeed-update-") as tmp:
-        if app and result.get("app"):
-            log("Downloading Corn Feed %s…" % result["app"]["version"])
-            f = _download_verified(result["app"], tmp)
-            done["app"] = install_app(f, result["app"]["version"])
-            done["restart"] = True
+        # packs first: switching the app swaps the .pyz this process imports from, so after that
+        # nothing here may import a module it hasn't loaded yet
         for p in result.get("packs") or []:
             if packs is not None and p["id"] not in packs:
                 continue
             log("Downloading pack %s %s…" % (p["id"], p.get("version")))
             f = _download_verified(p, tmp)
             done["packs"].append(install_pack_zip(f, p["id"]))
+        if app and result.get("app"):
+            log("Downloading CornFeed %s…" % result["app"]["version"])
+            f = _download_verified(result["app"], tmp)
+            done["app"] = install_app(f, result["app"]["version"])
+            done["restart"] = True
     return done
 
 

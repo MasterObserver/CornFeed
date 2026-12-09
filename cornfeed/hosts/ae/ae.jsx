@@ -1,8 +1,8 @@
-// Corn Feed - After Effects host adapter (ExtendScript / ES3)
+// CornFeed - After Effects host adapter (ExtendScript / ES3)
 // Everything is exposed through CF.api.<name>(args) and called by the panel via cf_call().
 
-var AE_HEADERS = ['// Corn Feed', '// Atomation Composer']; // second = v0.1 prototype, still recognized
-var LIB_FOLDER = 'Corn Feed Library';
+var AE_HEADERS = ['// CornFeed', '// Corn Feed', '// Atomation Composer']; // older names, still recognized
+var LIB_FOLDER = 'CornFeed Library';
 var CF_IN = 'CF IN', CF_OUT = 'CF OUT';
 
 function ae_isOurExpr(e) {
@@ -342,8 +342,10 @@ function ae_setParam(prop, p) {
     }
 }
 
-function ae_effectParam(fx, m, i) {
+function ae_effectParam(fx, m, i, g) {
     var p = null;
+    // a parameter inside a group (EffectCraft nests 4-Color Gradient's points and colours)
+    if (g && CF.app === 'EC') { try { p = fx.property(g[0]).property(g[1]); } catch (eg) { p = null; } if (p) { return p; } }
     // EffectCraft numbers some match names by position (Transform's "-0003" is its 3rd parameter,
     // not Scale Height), so there the index (which matches After Effects' order) goes first.
     if (CF.app === 'EC' && i) { try { p = fx.property(i); } catch (e0) { } if (p) { return p; } }
@@ -365,7 +367,7 @@ function ae_setExpr(layer, op, warnings) {
     if (op.fx) {
         var fx = ae_findEffect(layer, op.fx);
         if (!fx) { return; }
-        prop = ae_effectParam(fx, op.m, op.i);
+        prop = ae_effectParam(fx, op.m, op.i, op.g);
     } else {
         prop = ae_transformProp(layer, op.target);
     }
@@ -416,7 +418,7 @@ function ae_runOps(layer, ops, warnings) {
                     e.name = op.name;
                     var eidx = e.propertyIndex;
                     for (var j = 0; op.params && j < op.params.length; j++) {
-                        ae_setParam(ae_effectParam(ae_effects(layer).property(eidx), op.params[j].m, op.params[j].i), op.params[j]);
+                        ae_setParam(ae_effectParam(ae_effects(layer).property(eidx), op.params[j].m, op.params[j].i, op.params[j].g), op.params[j]);
                     }
                 }
             }
@@ -438,7 +440,7 @@ function ae_runOps(layer, ops, warnings) {
 CF.api.applyPlans = function (args) {
     var comp = ae_activeComp(true);
     var warnings = [];
-    app.beginUndoGroup('Corn Feed: ' + (args.label || 'Apply'));
+    app.beginUndoGroup('CornFeed: ' + (args.label || 'Apply'));
     try {
         for (var i = 0; i < args.plans.length; i++) {
             var layer = comp.layer(args.plans[i].index);
@@ -457,7 +459,7 @@ CF.api.setControl = function (args) {
     var layer = comp.layer(args.index);
     var fx = ae_findEffect(layer, args.name);
     if (!fx) { throw new Error('Control not found: ' + args.name); }
-    app.beginUndoGroup('Corn Feed: Edit');
+    app.beginUndoGroup('CornFeed: Edit');
     try { fx.property(1).setValue(args.value); } finally { app.endUndoGroup(); }
     return true;
 };
@@ -465,7 +467,7 @@ CF.api.setControl = function (args) {
 // Set several controls across several layers at once (Edit tab with multi-select)
 CF.api.setControls = function (args) {
     var comp = ae_activeComp(true);
-    app.beginUndoGroup('Corn Feed: Edit');
+    app.beginUndoGroup('CornFeed: Edit');
     try {
         for (var i = 0; i < args.items.length; i++) {
             var it = args.items[i];
@@ -482,7 +484,7 @@ CF.api.transition = function (args) {
     var plan = args.plan;
     var warnings = [];
     var t = comp.time;
-    app.beginUndoGroup('Corn Feed: ' + plan.name);
+    app.beginUndoGroup('CornFeed: ' + plan.name);
     try {
         var color = plan.solid || [1, 1, 1];
         var layer = comp.layers.addSolid(color, plan.name, comp.width, comp.height, comp.pixelAspect, Math.max(plan.duration, comp.frameDuration));
@@ -619,7 +621,7 @@ function ae_placeInComp(item, opts) {
 
 // args: {aep, compPath, compName, label, reuse, addToComp, fit, tag}
 CF.api.importComp = function (args) {
-    app.beginUndoGroup('Corn Feed: Import ' + (args.label || args.compName || 'comp'));
+    app.beginUndoGroup('CornFeed: Import ' + (args.label || args.compName || 'comp'));
     var result = {};
     try {
         var tag = 'cornfeed:' + (args.tag || (args.aep + '::' + (args.compPath || args.compName || '')));
@@ -663,7 +665,7 @@ function ae_findFootageByPath(path) {
 
 // args: {path, sequence, addToComp, fit, pitch (semitones), reuse}
 CF.api.importFile = function (args) {
-    app.beginUndoGroup('Corn Feed: Import ' + File(args.path).displayName);
+    app.beginUndoGroup('CornFeed: Import ' + File(args.path).displayName);
     var result = {};
     try {
         var item = args.reuse !== false ? ae_findFootageByPath(args.path) : null;
@@ -695,7 +697,7 @@ CF.api.applyFFX = function (args) {
     var layers = ae_selectedLayers(comp, true);
     var f = new File(args.path);
     if (!f.exists) { throw new Error('Preset not found: ' + args.path); }
-    app.beginUndoGroup('Corn Feed: ' + f.displayName);
+    app.beginUndoGroup('CornFeed: ' + f.displayName);
     try {
         for (var i = 0; i < layers.length; i++) { layers[i].applyPreset(f); }
     } finally { app.endUndoGroup(); }
@@ -721,7 +723,7 @@ function ae_waitForFiles(files, timeoutMs) {
 // args: {aep, outDir, frames, maxWidth, listMode: 'top'|'all', onlyFolder}
 CF.api.indexAEP = function (args) {
     var out = { comps: [], thumbs: true };
-    app.beginUndoGroup('Corn Feed: Preview ' + File(args.aep).displayName);
+    app.beginUndoGroup('CornFeed: Preview ' + File(args.aep).displayName);
     var folder;
     try { folder = ae_importProject(args.aep); } catch (eI) { app.endUndoGroup(); throw eI; }
     try {
@@ -731,7 +733,7 @@ CF.api.indexAEP = function (args) {
         // optional convention: if the project has a folder named like args.onlyFolder, list only comps inside it
         var only = null;
         if (args.onlyFolder) {
-            // comma separated list of folder names, e.g. "Corn Feed, Atomation"
+            // comma separated list of folder names, e.g. "CornFeed, Atomation"
             var names = String(args.onlyFolder).toLowerCase().split(',');
             for (var q = 0; q < names.length; q++) { names[q] = names[q].replace(/^\s+|\s+$/g, ''); }
             for (i = 0; i < items.length && !only; i++) {
@@ -854,12 +856,12 @@ function ae_bakeProp(prop, layer, comp) {
     return kt.length;
 }
 
-// Convert every Corn Feed expression on the selected layers into keyframes and drop the controls
+// Convert every CornFeed expression on the selected layers into keyframes and drop the controls
 CF.api.bake = function (args) {
     var comp = ae_activeComp(true);
     var layers = ae_selectedLayers(comp, true);
     var count = 0;
-    app.beginUndoGroup('Corn Feed: Bake to keyframes');
+    app.beginUndoGroup('CornFeed: Bake to keyframes');
     try {
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
@@ -871,7 +873,7 @@ CF.api.bake = function (args) {
                 for (var k = fx.numProperties; k >= 1; k--) {
                     var n = fx.property(k).name;
                     var parts = n.split(' | ');
-                    if (parts.length === 3 && parts[0] !== 'Atomation' && parts[0] !== 'Corn Feed') { fx.property(k).remove(); }
+                    if (parts.length === 3 && parts[0] !== 'Atomation' && parts[0] !== 'Corn Feed' && parts[0] !== 'CornFeed') { fx.property(k).remove(); }
                 }
                 // the markers only drove the live expressions
                 ae_removeMarkers(layer, CF_IN);
@@ -886,7 +888,7 @@ CF.api.bake = function (args) {
 CF.api.anchor = function (args) {
     var comp = ae_activeComp(true);
     var layers = ae_selectedLayers(comp, true);
-    app.beginUndoGroup('Corn Feed: Move anchor point');
+    app.beginUndoGroup('CornFeed: Move anchor point');
     try {
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
@@ -941,7 +943,7 @@ CF.api.sequenceLayers = function (args) {
     var layers = ae_selectedLayers(comp, true);
     layers.sort(function (a, b) { return a.index - b.index; });
     var step = (args.frames || 0) * comp.frameDuration;
-    app.beginUndoGroup('Corn Feed: Sequence layers');
+    app.beginUndoGroup('CornFeed: Sequence layers');
     try {
         var base = layers[0].inPoint;
         for (var i = 0; i < layers.length; i++) {
@@ -959,7 +961,7 @@ CF.api.setTiming = function (args) {
     var comp = ae_activeComp(true);
     var warnings = [];
     var tol = comp.frameDuration * 0.5;
-    app.beginUndoGroup('Corn Feed: ' + (args.label || 'Timing'));
+    app.beginUndoGroup('CornFeed: ' + (args.label || 'Timing'));
     try {
         for (var i = 0; i < args.items.length; i++) {
             var it = args.items[i];

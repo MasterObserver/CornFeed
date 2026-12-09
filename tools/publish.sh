@@ -1,8 +1,8 @@
 #!/bin/sh
-# Publish a Corn Feed update:   ./tools/publish.sh 0.4.3 "What changed"
+# Publish a CornFeed update:   ./tools/publish.sh 0.4.3 "What changed"
 #
 # Uploads your local changes to GitHub, then runs the release workflow, which bumps the version,
-# adds the changelog entry, builds, signs and publishes. Every installed Corn Feed offers the update
+# adds the changelog entry, builds, signs and publishes. Every installed CornFeed offers the update
 # the next time it starts (or right away from Settings > Updates > Check now).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

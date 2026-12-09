@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create the Ed25519 key pair that signs Corn Feed update channels.
+"""Create the Ed25519 key pair that signs CornFeed update channels.
 
     python3 tools/keygen.py ~/.config/cornfeed-release/signing.key
 
@@ -16,7 +16,7 @@ from cornfeed import ed25519  # noqa: E402
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
         print(__doc__)
         return 2
     path = os.path.expanduser(sys.argv[1])

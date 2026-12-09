@@ -11,7 +11,7 @@ def section(version):
     with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
         text = f.read()
     m = re.search(r"^## \[?%s\]?[^\n]*\n(.*?)(?=^## |\Z)" % re.escape(version), text, re.M | re.S)
-    return m.group(1).strip() if m else "Corn Feed %s" % version
+    return m.group(1).strip() if m else "CornFeed %s" % version
 
 
 if __name__ == "__main__":

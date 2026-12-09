@@ -1,21 +1,21 @@
-Corn Feed 0.4.0 for FilmCraft and EffectCraft - quick start
+CornFeed 0.4.0 for FilmCraft and EffectCraft - quick start
 ===========================================
 
 1. Install (no sudo):            ./install.sh
 2. In FilmCraft:                 Settings > AI Integrations > "Let AI agents use this window"  (once)
-3. Start Corn Feed:              app menu > Corn Feed, or run `cornfeed`
+3. Start CornFeed:              app menu > CornFeed, or run `cornfeed`
 4. Select clips in FilmCraft, hover a card, click In / Out / Loop (or "Apply to cut").
    Tweak it in the Edit tab. Ctrl+Z in FilmCraft undoes.
 
-No panel open? The same animations are in FilmCraft's Effects panel > Presets > Corn Feed.
+No panel open? The same animations are in FilmCraft's Effects panel > Presets > CornFeed.
 
 EffectCraft: Window > CornFeed.jsx (installed for you). Select layers, pick, click In / Out / Loop.
 Drag the CF IN / CF OUT layer markers to retime; settings are in Effect Controls.
 
-Mac: run ./install.sh in Terminal. Corn Feed.app lands in ~/Applications.
+Mac: run ./install.sh in Terminal. CornFeed.app lands in ~/Applications.
 
 Your own After Effects projects, .mogrt / .aegraphic templates, Lottie and media:
-put them in ~/Documents/Corn Feed Library (needs EffectCraft for the After Effects files).
+put them in ~/Documents/CornFeed Library (needs EffectCraft for the After Effects files).
 
 Updates
 -------

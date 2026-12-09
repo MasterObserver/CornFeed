@@ -1,4 +1,4 @@
-# Builds, signs and publishes a Corn Feed release.
+# Builds, signs and publishes a CornFeed release.
 #
 # Easiest: GitHub > Actions > "release" > Run workflow, type the new version (e.g. 0.4.2) and what
 # changed. The workflow bumps the version, adds the CHANGELOG entry, tags, builds, signs and publishes.
@@ -13,7 +13,7 @@ on:
         description: "New version, like 0.4.2 (must be higher than the current one)"
         required: true
       notes:
-        description: "What changed (one or two lines; shown in Corn Feed's update notes)"
+        description: "What changed (one or two lines; shown in CornFeed's update notes)"
         required: true
         default: "Fixes and improvements."
   push:
@@ -44,7 +44,7 @@ jobs:
           python3 tools/bump.py "$NEW_VERSION" "$NOTES"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Corn Feed $NEW_VERSION"
+          git commit -am "CornFeed $NEW_VERSION"
           git tag "v$NEW_VERSION"
           git push origin HEAD "v$NEW_VERSION"
       - name: Tests
@@ -72,4 +72,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=${{ steps.v.outputs.version }}
-          gh release create "v$v" dist/* --title "Corn Feed $v" --notes-file notes.md
+          gh release create "v$v" dist/* --title "CornFeed $v" --notes-file notes.md

@@ -1,22 +1,28 @@
-# Corn Feed for FilmCraft
+# CornFeed for FilmCraft
 
 An animation library for [FilmCraft](https://github.com/storytold/filmcraft): browse animated
 previews, click **In**, **Out**, **Loop** or **Apply to cut**, and the clips selected in FilmCraft
 animate. Tweak timing, easing and settings in the **Edit** tab and FilmCraft updates as you drag.
 Trim a clip and its animations stay glued to its edges.
 
-![Corn Feed next to a running FilmCraft](docs/images/corn-feed-with-filmcraft.png)
+![CornFeed next to a running FilmCraft](docs/images/corn-feed-with-filmcraft.png)
 
-*The Corn Feed panel driving a real FilmCraft 0.21.1 window over its agent link: the card is mid
-"Spin" In, the Properties panel shows Corn Feed's keyframes, and the whip transition sits on the cut.*
+*The CornFeed panel driving a real FilmCraft 0.21.1 window over its agent link: the card is mid
+"Spin" In, the Properties panel shows CornFeed's keyframes, and the whip transition sits on the cut.*
 
-![Corn Feed animations rendered by FilmCraft](docs/images/rendered-in-filmcraft.png)
+![CornFeed animations rendered by FilmCraft](docs/images/rendered-in-filmcraft.png)
 
-*Frames rendered by FilmCraft itself, not by Corn Feed.*
+*Frames rendered by FilmCraft itself, not by CornFeed.*
 
-![Corn Feed docked in EffectCraft](docs/images/corn-feed-in-effectcraft.png)
+![CornFeed docked in EffectCraft](docs/images/corn-feed-in-effectcraft.png)
 
-*Corn Feed as a docked panel in EffectCraft 0.26 (Window › CornFeed.jsx): note the CF IN / CF OUT markers on the layer.*
+*CornFeed as a docked panel in EffectCraft 0.26 (Window › CornFeed.jsx): note the CF IN / CF OUT markers on the layer.*
+
+**Built in:** about 70 animations and transitions, including Chroma Split (as a loop and as In / Out),
+Chroma Zoom, Chroma Twirl, Chroma Glitch, Zoom & Twirl Chroma Split In / Out (with and without
+Shake), Chroma Whips, Chroma Flash and nine Light Leak transitions (Warm, Golden, Rose, Cool, Film Burn,
+Prism, Sunflare, Sweep, Soft) plus a Light Leak Drift loop. They use FilmCraft's own RGB Split, Twirl,
+Light Leaks and ProcAmp effects, so they look the same in FilmCraft's viewer and export.
 
 | | |
 |---|---|
@@ -36,21 +42,21 @@ curl -fsSL https://github.com/<you>/cornfeed/releases/latest/download/install.sh
 From an unzipped release folder, `./install.sh` does the same offline.
 
 It installs per user, no sudo: the app in `~/.local/share/cornfeed`, `cornfeed` in `~/.local/bin`, an
-app-menu entry (Linux) or `~/Applications/Corn Feed.app` (Mac), Corn Feed's presets in FilmCraft, and the
+app-menu entry (Linux) or `~/Applications/CornFeed.app` (Mac), CornFeed's presets in FilmCraft, and the
 panel in EffectCraft (Window › CornFeed.jsx). Updates arrive by themselves: see docs/PUBLISHING.md.
 
 Then, once, in FilmCraft: **Settings › AI Integrations › Let AI agents use this window**.
 
 ## How it plugs into FilmCraft
 
-FilmCraft has no plug-in API yet (it's on its roadmap), so Corn Feed uses everything FilmCraft
+FilmCraft has no plug-in API yet (it's on its roadmap), so CornFeed uses everything FilmCraft
 *does* open up, in two layers:
 
 1. **Native presets, no panel needed.** Every animation is also a regular FilmCraft effect preset
-   (Effects panel › Presets › Corn Feed): `CF In · Slide Up`, `CF Out · Pop`, `CF Loop · Float`,
+   (Effects panel › Presets › CornFeed): `CF In · Slide Up`, `CF Out · Pop`, `CF Loop · Float`,
    `CF Cut · Whip Left (A out)` / `(B in)`. Each adds its own Transform effect, so In, Out and Loop
    stack on one clip and never touch the clip's own Motion settings.
-2. **The Corn Feed panel** (a small app window next to FilmCraft). It talks to the open FilmCraft
+2. **The CornFeed panel** (a small app window next to FilmCraft). It talks to the open FilmCraft
    window and does what presets can't: one combined animation baked exactly to each clip's
    length, live editing, trim-following, cut transitions on both clips at once, your own library.
 
@@ -60,9 +66,9 @@ Everything the panel does is a normal FilmCraft command, so **Ctrl+Z in FilmCraf
 butt clips one after another) and *Keyframe Wingman* (Easy Ease / Ease In / Ease Out / Auto Bezier /
 Linear / Hold with an influence slider, applied to your own keyframes on the selected clips).
 
-## Corn Feed in EffectCraft (Window menu)
+## CornFeed in EffectCraft (Window menu)
 
-EffectCraft runs After Effects–style ScriptUI panels, so there Corn Feed is a real docked panel:
+EffectCraft runs After Effects–style ScriptUI panels, so there CornFeed is a real docked panel:
 **Window › CornFeed.jsx**. The installer puts it in EffectCraft's `Scripts/ScriptUI Panels` folder
 (and refreshes it whenever packs change). It uses the same engine as the After Effects edition:
 
@@ -81,7 +87,7 @@ EffectCraft runs After Effects–style ScriptUI panels, so there Corn Feed is a 
 |---|---|---|
 | FilmCraft panel + presets | yes (native or Flatpak) | yes |
 | EffectCraft Window-menu panel | yes (native or Flatpak) | yes |
-| Install | `./install.sh` (adds an app-menu entry) | `./install.sh` in Terminal (adds ~/Applications/Corn Feed.app) |
+| Install | `./install.sh` (adds an app-menu entry) | `./install.sh` in Terminal (adds ~/Applications/CornFeed.app) |
 | Needs | Python 3.8+ (built in) | Python 3 (`xcode-select --install` if `python3` asks) |
 
 FilmCraft's own **Settings › Plugins** page is a placeholder in 0.21 (nothing reads "developer mode" yet;
@@ -92,19 +98,20 @@ native presets until FilmCraft grows a plug-in API.
 
 The panel writes animations into **Motion** and **Opacity** keyframes (plus named effects such as
 Gaussian Blur), the parts of a clip that FilmCraft's Final Cut Pro 7 XML import and export carry.
-Corn Feed bakes the eased curve into linear keyframes on frames, so the motion is identical after
+CornFeed bakes the eased curve into linear keyframes on frames, so the motion is identical after
 a round trip even though FCP7 XML can't store bezier handles. Items marked **XML ✓** in the browser
 survive the round trip completely; the test suite checks it against a real FilmCraft build
 (`tests/test_filmcraft.py`). Not XML-safe: non-uniform scale (FCP7 Basic Motion has one scale),
-wipes and whip transitions (they use Linear Wipe / Offset).
+wipes and whip transitions (they use Linear Wipe / Offset), and the Chroma, Twirl and Light Leak
+items (FCP7 XML has no equivalent of those effects).
 
 ## Your own stuff: After Effects projects, templates, Lottie, media
 
-Drop files into `~/Documents/Corn Feed Library` (or add folders in the Library tab):
+Drop files into `~/Documents/CornFeed Library` (or add folders in the Library tab):
 
-| File | What Corn Feed does |
+| File | What CornFeed does |
 |---|---|
-| `.aep` `.aepx` | EffectCraft imports the project (with an exact report of anything it can't bring over), renders it to ProRes 4444 with alpha, Corn Feed places it above the playhead |
+| `.aep` `.aepx` | EffectCraft imports the project (with an exact report of anything it can't bring over), renders it to ProRes 4444 with alpha, CornFeed places it above the playhead |
 | `.mogrt` `.aegraphic` `.aeproject` | unpacks the standard ZIP container, finds the After Effects project inside, then as above. Shows the template's name, thumbnail, preview movie and its editable fields |
 | `.ectemplate` `.ecproj` | rendered by EffectCraft |
 | Lottie `.json` `.lottie` | imported by EffectCraft, rendered |
@@ -121,14 +128,14 @@ Template fields (the names and text a `.mogrt` exposes) are listed in the Librar
 before the render is the next feature on the list, since EffectCraft doesn't import After Effects'
 Essential Graphics wiring yet.
 
-About `.aegraphic` / Mister Horse–style template files: Corn Feed opens them when they are plain
+About `.aegraphic` / Mister Horse–style template files: CornFeed opens them when they are plain
 ZIP containers holding an After Effects project, which is how Adobe packs them. It refuses
 encrypted or protected archives and never scans other apps' install folders. Use it with files
 you made or are licensed to use.
 
 ## Updates
 
-Corn Feed updates itself and its packs from a **signed release channel** you control:
+CornFeed updates itself and its packs from a **signed release channel** you control:
 
 - each release publishes `channel-stable.json` plus an Ed25519 signature;
 - every install has your public key built in and refuses anything not signed by you, then checks
@@ -156,7 +163,7 @@ cornfeed update [--check] | rollback | doctor | uninstall [--purge]
 ## Make your own animations
 
 A pack is a folder with a `manifest.json`. An animation is a few lines of math evaluated per frame;
-the same pack works in Corn Feed for After Effects/Premiere and for FilmCraft. See
+the same pack works in CornFeed for After Effects/Premiere and for FilmCraft. See
 [docs/PACKS.md](docs/PACKS.md) and the bundled `example-pack`.
 
 ## Honest limits
@@ -167,8 +174,8 @@ the same pack works in Corn Feed for After Effects/Premiere and for FilmCraft. S
   they are shown greyed out with that reason.
 - After Effects files need EffectCraft installed. Anything EffectCraft's importer can't bring over
   is listed by the compatibility check and in its report, never silently dropped.
-- Corn Feed reads a clip's effects through FilmCraft's own preset commands. While it works, a
-  scratch preset named "Corn Feed (reading clip)" exists for a moment and is removed again.
+- CornFeed reads a clip's effects through FilmCraft's own preset commands. While it works, a
+  scratch preset named "CornFeed (reading clip)" exists for a moment and is removed again.
 
 ## Development
 

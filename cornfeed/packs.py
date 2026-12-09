@@ -40,9 +40,10 @@ ANIM_SLOTS = {"animation": ["in", "out", "loop"], "text-animation": ["in", "out"
 PREVIEW_EXT = ["mp4", "webm", "mov", "gif", "png", "jpg", "jpeg", "webp"]
 CONTROL_TYPES = {"slider", "checkbox", "dropdown", "angle", "color", "point"}
 
-# Formula keys Corn Feed can bake for FilmCraft (see bake.py).
+# Formula keys CornFeed can bake for FilmCraft (see bake.py).
 FILMCRAFT_KEYS = {"position", "positionX", "positionY", "scale", "rotation", "opacity", "blur", "dblur",
-                  "dblurAngle", "wipe", "wipeAngle", "wipeFeather"}
+                  "dblurAngle", "wipe", "wipeAngle", "wipeFeather", "chroma", "chromaAngle", "chromaMode",
+                  "twirl", "twirlRadius", "leak", "brightness"}
 
 
 def _issue(report, level, pack, item, message):
@@ -122,7 +123,7 @@ def load_pack(pack_dir, report, source="user"):
         return None
     need = m.get("minAppVersion")
     if need and semver.valid(need) and semver.cmp(need, VERSION) > 0:
-        _issue(report, "error", pid, None, "needs Corn Feed %s or newer (this is %s)" % (need, VERSION))
+        _issue(report, "error", pid, None, "needs CornFeed %s or newer (this is %s)" % (need, VERSION))
         return None
     pack = {
         "id": pid,
@@ -198,6 +199,8 @@ def load_pack(pack_dir, report, source="user"):
                 item["supported"] = False
                 item["reason"] = "nothing in this item can be animated in FilmCraft"
             item["motionTile"] = bool(raw.get("motionTile"))
+            if isinstance(raw.get("leak"), dict):
+                item["leak"] = {k: v for k, v in raw["leak"].items() if isinstance(v, (int, float, str, list))}
         if needs_file:
             rel = raw.get("file")
             p = os.path.normpath(os.path.join(pack_dir, rel)) if rel else None

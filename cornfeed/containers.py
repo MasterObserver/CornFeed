@@ -74,7 +74,7 @@ def _check(zf):
     total = 0
     for i in infos:
         if i.flag_bits & 0x1:
-            raise ContainerError("the archive is encrypted; Corn Feed only opens unprotected files you can open yourself")
+            raise ContainerError("the archive is encrypted; CornFeed only opens unprotected files you can open yourself")
         if i.file_size > MAX_ENTRY:
             raise ContainerError("an entry is too large")
         if i.compress_size and i.file_size / max(1, i.compress_size) > MAX_RATIO and i.file_size > (1 << 20):

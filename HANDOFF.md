@@ -3,6 +3,24 @@
 Newest first. Every assistant (Claude, ChatGPT, Codex) adds an entry when it finishes a session:
 date, who, what changed (files), tests run and results, what's unfinished or needs Claude.
 
+## 2026-12-09 (Claude): 0.5.0 prep, Chroma + Light Leak items, one-word name
+
+- New bake channels `chroma`/`chromaAngle`/`chromaMode`, `twirl`/`twirlRadius`, `leak`, `brightness`
+  (bake.py, fcpreset.py, fc.py OWN_EFFECTS). FilmCraft effects: rgb_split, twirl, light_leaks, proc_amp.
+  A light leak's look is the item's `"leak"` object (`bake.leak_style`), documented in docs/PACKS.md.
+- 23 new starter items (pack 1.1.0): categories Chroma and Light Leaks. Checked by rendering in real
+  FilmCraft (debug build of 56ef234) and EffectCraft (431d3f0).
+- EffectCraft/AE engine (exprgen.js `extraFxOps`): Twirl, 3D Glasses (chroma, linear only), 4-Color
+  Gradient in Screen mode (light leak), Brightness & Contrast. ae.jsx `ae_effectParam` takes a group path
+  `g` because EffectCraft nests 4-Color Gradient's points/colours. The AE (not EffectCraft) leak mapping
+  is untested.
+- Renamed "Corn Feed" to "CornFeed" everywhere users see it. cornfeed/migrate.py moves old installs:
+  Library + Renders folders, Corn Feed.app -> CornFeed.app, desktop entry, old FilmCraft preset folder.
+  The internal macOS data folder (~/Library/Application Support/Corn Feed) keeps its name on purpose.
+  AE/EC effect names are now "CornFeed | ..."; the old names are still recognised (LEGACY_FX, AE_HEADERS).
+- version.py and CHANGELOG.md not touched: the release workflow bumps both from its inputs.
+- Tests: core 40 OK; FilmCraft 7 OK; EffectCraft 3 OK.
+
 ## 2026-12-09 (Claude): Mac certificate fix
 
 - `tools/github-setup.sh` downloads the GitHub CLI with curl instead of Python. The python.org Python

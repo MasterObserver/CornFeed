@@ -1,4 +1,4 @@
-"""FilmCraft operations: reading clips, applying Corn Feed animations, transitions and moves.
+"""FilmCraft operations: reading clips, applying CornFeed animations, transitions and moves.
 
 All edits go through FilmCraft commands:
 
@@ -7,7 +7,7 @@ All edits go through FilmCraft commands:
 - an animation is applied as one combined preset sized to the clip (Scale mode, the clip's own
   frame size, so FilmCraft maps it 1:1), imported under a scratch name from a file FilmCraft does not
   copy into its library, applied with ``presets.apply`` (one undo step) and deleted again;
-- standard effects Corn Feed added before (blur, wipe…) are removed by index first, so re-applying
+- standard effects CornFeed added before (blur, wipe…) are removed by index first, so re-applying
   never stacks duplicates.
 """
 
@@ -23,9 +23,9 @@ from . import paths, state as ST
 from .link import LinkError
 
 TPS = B.TICKS_PER_SECOND
-SNAPSHOT = "Corn Feed (reading clip)"
-LIVE = "Corn Feed"
-OWN_EFFECTS = ("gaussian_blur", "directional_blur", "linear_wipe_legacy", "offset")
+SNAPSHOT = "CornFeed (reading clip)"
+LIVE = "CornFeed"
+OWN_EFFECTS = ("gaussian_blur", "directional_blur", "linear_wipe_legacy", "offset", "twirl", "rgb_split", "light_leaks", "proc_amp")
 
 
 class FCError(Exception):
@@ -186,7 +186,7 @@ class FilmCraft:
 
     # ------------------------------------------------------------ applying
     def apply(self, clip_ids, assignments, items, fps=None, record=True):
-        """Bake and apply Corn Feed slots to clips.
+        """Bake and apply CornFeed slots to clips.
 
         assignments: {slot: {"uid", "duration", "ease", "controls"} | None (remove that slot)}
         items: uid -> catalog item
@@ -231,7 +231,7 @@ class FilmCraft:
         total = c["duration"] / float(TPS)
         snap = self.snapshot(cid)
         size = snap["size"]
-        # remove what Corn Feed added last time (standard effects, highest index first)
+        # remove what CornFeed added last time (standard effects, highest index first)
         effects = snap["effects"]
         removed = 0
         for idx in sorted(_own_indices(effects, st.get("added") or []), reverse=True):
@@ -240,7 +240,7 @@ class FilmCraft:
         if removed:
             snap = self.snapshot(cid)
             effects = snap["effects"]
-        # keys Corn Feed wrote before that now lie outside the (trimmed) clip would come back if the
+        # keys CornFeed wrote before that now lie outside the (trimmed) clip would come back if the
         # clip were extended again: delete them first
         stale = []
         span = snap.get("source_duration") or 0
@@ -281,8 +281,8 @@ class FilmCraft:
             baked = {}
         # Motion position lives in sequence pixels, anchor in clip pixels: base values are used as is
         unowned = _keep_unowned(keep, st)
-        fx = F.effects_for(baked, "motion", base=_base_for(base, frame), frame=frame)
-        # whatever Corn Feed doesn't animate any more goes back to the clip's base value
+        fx = F.effects_for(baked, "motion", base=_base_for(base, frame), frame=frame, leak=B.leak_style(contribs, frame))
+        # whatever CornFeed doesn't animate any more goes back to the clip's base value
         touched = {e["effect"] for e in fx}
         for eff in ("motion", "opacity"):
             if eff not in touched and st.get("owned", {}).get(eff):
@@ -303,7 +303,7 @@ class FilmCraft:
         st["speed"] = c.get("speed")
         if not fx:
             return {"clip": cid, "name": c.get("name"), "effects": 0, "missing": missing}
-        doc = F.document([F.preset(LIVE, fx, total, "Scale", size, "Applied by Corn Feed")])
+        doc = F.document([F.preset(LIVE, fx, total, "Scale", size, "Applied by CornFeed")])
         path = os.path.join(self.tmp, "live.cornfeed-preset")
         with open(path, "w", encoding="utf-8") as f:
             f.write(F.dumps(doc))
@@ -433,7 +433,7 @@ class FilmCraft:
         """Ease the keyframes on the selected clips: linear | hold | ease | easeIn | easeOut | auto.
 
         Interpolation changes are one FilmCraft undo step; influences are set key by key.
-        Keys Corn Feed baked are left alone unless ``include_corn_feed`` (they are re-baked anyway).
+        Keys CornFeed baked are left alone unless ``include_corn_feed`` (they are re-baked anyway).
         """
         interp = {"linear": "linear", "hold": "hold", "ease": "bezier", "easeIn": "easeIn", "easeOut": "easeOut",
                   "auto": "autoBezier"}.get(mode)
@@ -478,7 +478,7 @@ class FilmCraft:
         return {"keyframes": len(keys), "interpolation": interp}
 
     # ------------------------------------------------------------ media
-    def import_and_place(self, path, track="new", time=None, bin_name="Corn Feed"):
+    def import_and_place(self, path, track="new", time=None, bin_name="CornFeed"):
         r = self.x("file.import", {"paths": [path]})
         ids = (r or {}).get("items") or []
         if not ids:
@@ -529,7 +529,7 @@ def _value_at(ks, tick):
 
 
 def _own_indices(effects, added):
-    """Indices of the standard effects Corn Feed added (matched from the end of the stack)."""
+    """Indices of the standard effects CornFeed added (matched from the end of the stack)."""
     want = list(added)
     idx = []
     for i in range(len(effects) - 1, -1, -1):
@@ -566,6 +566,6 @@ def _static_for(effect, base):
 
 
 def _keep_unowned(keep, st):
-    """The user's own animated Motion / Opacity params (not the ones Corn Feed keyed last time)."""
+    """The user's own animated Motion / Opacity params (not the ones CornFeed keyed last time)."""
     owned = set(st.get("ownedParams") or [])
     return {eff: {pid: p for pid, p in params.items() if "%s.%s" % (eff, pid) not in owned} for eff, params in keep.items()}

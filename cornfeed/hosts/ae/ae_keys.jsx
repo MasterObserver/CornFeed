@@ -1,4 +1,4 @@
-// Corn Feed - keyframe tools (Keyframe Wingman easing + Keyframe Actions). ExtendScript / ES3.
+// CornFeed - keyframe tools (Keyframe Wingman easing + Keyframe Actions). ExtendScript / ES3.
 // Easing edits only change temporal ease/interpolation; they never change key values or times.
 
 var KF_NUMERIC = null;
@@ -91,7 +91,7 @@ function kf_makeEase(src, n) {
 // args: {items:[{layer, path, key, inEase?, outEase?}]}
 CF.api.kfSetEases = function (args) {
     var comp = ae_activeComp(true);
-    app.beginUndoGroup('Corn Feed: Keyframe easing');
+    app.beginUndoGroup('CornFeed: Keyframe easing');
     try {
         for (var i = 0; i < args.items.length; i++) {
             var it = args.items[i];
@@ -113,7 +113,7 @@ CF.api.kfSetEases = function (args) {
 CF.api.kfInterp = function (args) {
     var list = kf_selectedProps(true);
     var type = args.mode === 'hold' ? KeyframeInterpolationType.HOLD : (args.mode === 'linear' ? KeyframeInterpolationType.LINEAR : KeyframeInterpolationType.BEZIER);
-    app.beginUndoGroup('Corn Feed: Keyframe interpolation');
+    app.beginUndoGroup('CornFeed: Keyframe interpolation');
     try {
         for (var i = 0; i < list.length; i++) {
             var p = list[i].prop, sel = p.selectedKeys;
@@ -166,7 +166,7 @@ function kf_removeKeys(prop, idxs) {
 function kf_forEachSelected(label, fn) {
     var list = kf_selectedProps(true);
     var n = 0;
-    app.beginUndoGroup('Corn Feed: ' + label);
+    app.beginUndoGroup('CornFeed: ' + label);
     try {
         for (var i = 0; i < list.length; i++) {
             var prop = list[i].prop;
@@ -260,7 +260,7 @@ CF.api.kfStagger = function (args) {
     var i;
     for (i = 0; i < list.length; i++) { if (!ae_inArray(order, list[i].layer.index)) { order.push(list[i].layer.index); } }
     order.sort(function (a, b) { return a - b; });
-    app.beginUndoGroup('Corn Feed: Stagger keyframes');
+    app.beginUndoGroup('CornFeed: Stagger keyframes');
     try {
         for (i = 0; i < list.length; i++) {
             var n = 0;
@@ -305,7 +305,7 @@ CF.api.kfPasteValue = function (args) {
     var list = kf_selectedProps(true);
     var dims = (args.value instanceof Array) ? args.value.length : 1;
     var n = 0, skipped = 0;
-    app.beginUndoGroup('Corn Feed: Paste value');
+    app.beginUndoGroup('CornFeed: Paste value');
     try {
         for (var i = 0; i < list.length; i++) {
             var p = list[i].prop, sel = p.selectedKeys;

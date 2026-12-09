@@ -1,7 +1,7 @@
-# Publishing Corn Feed (GitHub)
+# Publishing CornFeed (GitHub)
 
-Corn Feed lives in a public GitHub repository. Each release is built, signed and published by GitHub
-itself, and every installed Corn Feed (Mac or Linux) finds it, checks the signature, and offers it.
+CornFeed lives in a public GitHub repository. Each release is built, signed and published by GitHub
+itself, and every installed CornFeed (Mac or Linux) finds it, checks the signature, and offers it.
 
 ## Once: put it on GitHub
 
@@ -19,7 +19,7 @@ It downloads the GitHub CLI if needed, signs you in through your browser, create
 curl -fsSL https://github.com/<you>/cornfeed/releases/latest/download/install.sh | sh
 ```
 
-Run that once on each machine (Mac, Steam Deck…). After that, Corn Feed updates itself.
+Run that once on each machine (Mac, Steam Deck…). After that, CornFeed updates itself.
 
 ## Every update
 

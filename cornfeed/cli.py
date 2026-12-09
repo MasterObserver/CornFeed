@@ -35,11 +35,11 @@ def main(argv=None):
     if argv[:1] == ["--self-test"]:
         return self_test()
     if argv[:1] in (["--version"], ["-V"]):
-        print("Corn Feed %s (%s) for FilmCraft" % (VERSION, CODENAME))
+        print("CornFeed %s (%s) for FilmCraft" % (VERSION, CODENAME))
         return 0
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="machine-readable output")
-    p = argparse.ArgumentParser(prog="cornfeed", description="Corn Feed: an animation library for FilmCraft.", parents=[common])
+    p = argparse.ArgumentParser(prog="cornfeed", description="CornFeed: an animation library for FilmCraft.", parents=[common])
     sub = p.add_subparsers(dest="cmd")
     _add = sub.add_parser
 
@@ -55,13 +55,13 @@ def main(argv=None):
     sp.add_argument("--project", help="with --headless: open this .fcproj")
     sp.add_argument("--filmcraft-cli")
 
-    si = sub.add_parser("install", help="install Corn Feed as a FilmCraft plugin (presets, launcher, menu entry)")
+    si = sub.add_parser("install", help="install CornFeed as a FilmCraft plugin (presets, launcher, menu entry)")
     si.add_argument("--from", dest="src", help="a cornfeed .pyz to install (default: this one)")
     si.add_argument("--no-desktop", action="store_true")
-    su = sub.add_parser("uninstall", help="remove Corn Feed's launcher, menu entry and FilmCraft presets")
+    su = sub.add_parser("uninstall", help="remove CornFeed's launcher, menu entry and FilmCraft presets")
     su.add_argument("--purge", action="store_true", help="also delete installed versions, packs and caches")
 
-    sub.add_parser("presets", help="(re)build the Corn Feed presets in FilmCraft and the EffectCraft panel")
+    sub.add_parser("presets", help="(re)build the CornFeed presets in FilmCraft and the EffectCraft panel")
     se = sub.add_parser("effectcraft", help="install, refresh or remove the EffectCraft panel (Window > CornFeed.jsx)")
     se.add_argument("action", nargs="?", default="install", choices=["install", "remove", "where"])
     se.add_argument("--force", action="store_true", help="write the panel even if EffectCraft isn't detected")
@@ -191,12 +191,13 @@ def _dispatch(args, cmd, p):
                 _print(res, args.json)
                 return 0
             if not res.get("app") and not res.get("packs"):
-                _print("Corn Feed %s is up to date." % VERSION, args.json)
+                _print("CornFeed %s is up to date." % VERSION, args.json)
                 return 0
+            from .service import Service   # loaded before the switch swaps this .pyz
             done = updater.apply(res)
-            if done["packs"]:
-                from .service import Service
+            if done["packs"] and not done["app"]:
                 Service().install_presets()
+            # a new app version refreshes FilmCraft's presets and the EffectCraft panel when it starts
             _print(done, args.json)
             return 0
         if cmd == "rollback":
@@ -269,7 +270,7 @@ def doctor():
     except link.LinkError as e:
         rep["filmcraft"] = "not connected: %s" % e
     rep["effectcraftCli"] = effectcraft.cli() or "not found (needed for .aep / .mogrt / .aegraphic / .ectemplate)"
-    pdir = os.path.join(paths.filmcraft_presets_dir(), "Corn Feed")
+    pdir = os.path.join(paths.filmcraft_presets_dir(), "CornFeed")
     rep["presetLibrary"] = sorted(os.listdir(pdir)) if os.path.isdir(pdir) else "not installed (run: cornfeed presets)"
     from . import ecpanel
     rep["effectcraftPanel"] = ecpanel.panel_path() if os.path.isfile(ecpanel.panel_path()) else (

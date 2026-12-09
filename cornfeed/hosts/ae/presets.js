@@ -1,4 +1,4 @@
-/* Corn Feed - animation preset registry.
+/* CornFeed - animation preset registry.
  *
  * Presets are NOT defined here. They come from pack manifests (see CORN_FEED_PACK_FORMAT.md) and are
  * registered at runtime through fromManifest()/register(). This module only knows the engine vocabulary:
@@ -29,7 +29,8 @@
   };
   var MARKER_IN = 'CF IN', MARKER_OUT = 'CF OUT';
 
-  var FORMULA_KEYS = ['position', 'scale', 'rotation', 'opacity', 'blur', 'wipe', 'wipeAngle', 'wipeFeather', 'dblur', 'dblurAngle'];
+  var FORMULA_KEYS = ['position', 'scale', 'rotation', 'opacity', 'blur', 'wipe', 'wipeAngle', 'wipeFeather', 'dblur', 'dblurAngle',
+    'chroma', 'chromaAngle', 'chromaMode', 'twirl', 'twirlRadius', 'leak', 'brightness'];
   var BASED_ON = { characters: 1, 'characters-no-spaces': 2, words: 3, lines: 4 };
   var CONTROL_TYPES = { slider: 1, checkbox: 1, dropdown: 1, angle: 1 };
 
@@ -72,6 +73,7 @@
       p.type = 'layer';
       p.slots = (item.slots || ['in', 'out']).filter(function (s) { return s === 'in' || s === 'out' || s === 'loop'; });
       FORMULA_KEYS.forEach(function (k) { if (item.formulas && item.formulas[k] !== undefined) p[k] = String(item.formulas[k]); });
+      if (item.leak) p.leakStyle = item.leak;
     } else if (item.type === 'text-animation') {
       p.type = 'text';
       p.slots = (item.slots || ['in', 'out']).map(function (s) { return s === 'in' ? 'textIn' : (s === 'out' ? 'textOut' : null); }).filter(Boolean);
@@ -84,6 +86,7 @@
       p.tile = !!item.motionTile;
       p.solid = item.solid || null;
       FORMULA_KEYS.forEach(function (k) { if (item.formulas && item.formulas[k] !== undefined) p[k] = String(item.formulas[k]); });
+      if (item.leak) p.leakStyle = item.leak;
     } else {
       return null;
     }

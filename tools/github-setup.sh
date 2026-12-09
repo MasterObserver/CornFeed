@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup: puts Corn Feed on your GitHub account and publishes the first signed release.
+# One-time setup: puts CornFeed on your GitHub account and publishes the first signed release.
 #
 #   cd cornfeed && ./tools/github-setup.sh            (macOS or Linux, including Steam Deck)
 #
@@ -9,8 +9,8 @@
 #   3. creates the public repository <you>/cornfeed and uploads the code
 #   4. creates the update-signing key (kept on this computer) and gives the private half to GitHub
 #      as a secret so the release workflow can sign updates
-#   5. runs the release workflow, which builds and publishes Corn Feed on GitHub Releases
-#   6. prints the one line that installs Corn Feed on any Mac or Linux machine
+#   5. runs the release workflow, which builds and publishes CornFeed on GitHub Releases
+#   6. prints the one line that installs CornFeed on any Mac or Linux machine
 #
 # Safe to run again: every step checks what's already done.
 set -eu
@@ -105,7 +105,7 @@ if [ -z "$(git config user.email || true)" ]; then
 fi
 git add -A
 if ! git diff --cached --quiet 2>/dev/null || ! git rev-parse -q --verify HEAD >/dev/null; then
-  git commit -q -m "Corn Feed $("$PY" -c 'import cornfeed.version as v; print(v.VERSION)')" && say "saved the current code as a commit"
+  git commit -q -m "CornFeed $("$PY" -c 'import cornfeed.version as v; print(v.VERSION)')" && say "saved the current code as a commit"
 fi
 if gh repo view "$SLUG" >/dev/null 2>&1; then
   say "repository already exists"
@@ -113,7 +113,7 @@ if gh repo view "$SLUG" >/dev/null 2>&1; then
   git push -q -u origin HEAD:main
 else
   gh repo create "$SLUG" --public --source . --remote origin --push \
-    --description "Corn Feed: an animation library for ArtCraft FilmCraft and EffectCraft" >/dev/null
+    --description "CornFeed: an animation library for ArtCraft FilmCraft and EffectCraft" >/dev/null
   say "created https://github.com/$SLUG and uploaded the code"
 fi
 
@@ -136,7 +136,7 @@ else
   if [ -z "$FIRST_VERSION" ]; then
     FIRST_VERSION=$("$PY" -c "v='$CUR'.split('.'); v[2]=str(int(v[2])+1); print('.'.join(v))")
   fi
-  step "Publishing Corn Feed $FIRST_VERSION (GitHub builds and signs it; takes 2-4 minutes)"
+  step "Publishing CornFeed $FIRST_VERSION (GitHub builds and signs it; takes 2-4 minutes)"
   tries=0
   until gh workflow run release.yml --repo "$SLUG" -f version="$FIRST_VERSION" -f notes="First release from GitHub: signed automatic updates, one-line installer, CornFeed.jsx for EffectCraft." >/dev/null 2>&1; do
     tries=$((tries + 1)); [ $tries -lt 12 ] || die "GitHub didn't start the release workflow. Open https://github.com/$SLUG/actions and run 'release' by hand."
@@ -152,9 +152,9 @@ fi
 # ------------------------------------------------------------------ 6. done
 LINE="curl -fsSL https://github.com/$SLUG/releases/latest/download/install.sh | sh"
 step "All set"
-say "Install or reinstall Corn Feed on any Mac or Linux machine (Steam Deck included) with:"
+say "Install or reinstall CornFeed on any Mac or Linux machine (Steam Deck included) with:"
 printf '\n    %s\n\n' "$LINE"
-say "From then on Corn Feed updates itself: it checks GitHub when it starts and offers the update."
+say "From then on CornFeed updates itself: it checks GitHub when it starts and offers the update."
 say "To publish an update later:  ./tools/publish.sh 0.4.3 \"What changed\""
 say "or on github.com/$SLUG: Actions > release > Run workflow."
 printf '%s\n' "$LINE" > "$ROOT/.install-command"

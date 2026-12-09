@@ -54,6 +54,22 @@ class RealFilmCraft(unittest.TestCase):
     def effects(self, clip):
         return [e["effect"] for e in self.f.find(self.f.sequence(), clip)["effects"]]
 
+    def test_light_leak_and_chroma_transitions_land_on_both_clips(self):
+        b = self.f.x("timeline.place", {"item": self.f.x("file.import", {"paths": [os.path.join(self.d, "hd.mp4")]})["items"][0],
+                                         "track": "V1", "time": 6 * TPS, "audio": False})["clips"][0]
+        self.f.x("timeline.select", {"clips": [self.hd, b]})
+        self.f.apply_transition("cornfeed.starter/light-leak-cool", self.items)
+        for clip in (self.hd, b):
+            self.assertIn("light_leaks", self.effects(clip))
+        leak = [e for e in self.f.snapshot(b)["effects"] if e["effect"] == "light_leaks"][0]
+        self.assertLess(leak["params"]["c1"]["value"]["Color"][0], 0.5)      # the cool look, not the default orange
+        self.f.apply_transition("cornfeed.starter/zoom-twirl-chroma-shake-in", self.items)
+        for clip in (self.hd, b):
+            names = self.effects(clip)
+            self.assertIn("rgb_split", names)
+            self.assertIn("twirl", names)
+            self.assertNotIn("light_leaks", names)                            # replaced, not stacked
+
     def test_reapplying_never_stacks_effects(self):
         for d in (1.0, 0.5, 0.8):
             self.f.apply([self.hd], {"in": {"uid": "cornfeed.starter/rise-blur", "duration": d}}, self.items)

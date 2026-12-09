@@ -1,6 +1,6 @@
-"""Compile packs into FilmCraft's native preset library (no Corn Feed process needed to use them).
+"""Compile packs into FilmCraft's native preset library (no CornFeed process needed to use them).
 
-Each pack becomes ``<data dir>/Effect Presets/Corn Feed/<pack id>.json``. FilmCraft loads that folder
+Each pack becomes ``<data dir>/Effect Presets/CornFeed/<pack id>.json``. FilmCraft loads that folder
 at start-up and on ``presets.scan``, and the presets show in the Effects panel like any others:
 
 - ``CF In · Slide Up``   Anchor to In Point, a Transform effect that eases into place
@@ -45,9 +45,9 @@ def item_presets(item, fps=30.0, frame=(1920, 1080), motion_blur=True):
                 total = d
                 mode = "AnchorToIn" if slot == "in" else "AnchorToOut"
             baked = B.bake([c], total, fps, frame)
-            fx = F.effects_for(baked, "transform", frame=frame, motion_blur=motion_blur and slot != "loop")
+            fx = F.effects_for(baked, "transform", frame=frame, motion_blur=motion_blur and slot != "loop", leak=B.leak_style([c], frame))
             if fx:
-                desc = "Corn Feed %s animation from %s." % (SLOT_LABEL[slot], item["pack"])
+                desc = "CornFeed %s animation from %s." % (SLOT_LABEL[slot], item["pack"])
                 out.append(F.preset(preset_name(item, slot), fx, total, mode, frame, desc))
     else:
         d = max(item.get("duration", 0.6), 2.0 / fps)
@@ -55,10 +55,10 @@ def item_presets(item, fps=30.0, frame=(1920, 1080), motion_blur=True):
         for slot, mode in (("tout", "AnchorToOut"), ("tin", "AnchorToIn")):
             c = B.Contribution(item, slot, duration=d)
             baked = B.bake([c], half, fps, frame)
-            fx = F.effects_for(baked, "transform", frame=frame, motion_blur=False)
+            fx = F.effects_for(baked, "transform", frame=frame, motion_blur=False, leak=B.leak_style([c], frame))
             if fx:
                 out.append(F.preset(preset_name(item, slot), fx, half, mode, frame,
-                                    "Corn Feed transition half: put (A out) on the clip before the cut and (B in) on the clip after it."))
+                                    "CornFeed transition half: put (A out) on the clip before the cut and (B in) on the clip after it."))
     return out
 
 
@@ -73,11 +73,11 @@ def compile_pack(pack, fps=30.0, frame=(1920, 1080)):
 
 
 def write_library(packs, presets_dir, fps=30.0, frame=(1920, 1080)):
-    """Write one preset file per pack into ``<data dir>/Effect Presets/Corn Feed``.
+    """Write one preset file per pack into ``<data dir>/Effect Presets/CornFeed``.
 
-    Removes Corn Feed files of packs that are gone, never anything else.
+    Removes CornFeed files of packs that are gone, never anything else.
     """
-    target = os.path.join(presets_dir, "Corn Feed")
+    target = os.path.join(presets_dir, "CornFeed")
     os.makedirs(target, exist_ok=True)
     written, problems = [], []
     keep = set()

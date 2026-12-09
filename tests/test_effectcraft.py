@@ -89,6 +89,10 @@ class RealEffectCraft(unittest.TestCase):
         y0, y1 = float(lines["y0"]), float(lines["y1"])
         self.assertGreater(abs(y0 - y1), 100)          # starts offset, then lands
         self.assertEqual(lines["drawErrors"], "0")
+        self.assertIn("CornFeed | Twirl", lines["chromaFx"])
+        self.assertIn("CornFeed | Chroma", lines["chromaFx"])
+        self.assertIn("CornFeed | Light Leak", lines["leakFx"])
+        self.assertGreater(float(lines["leakOpacity"]), 50)      # full leak at the cut
 
 
 PANEL_HARNESS = r"""
@@ -107,6 +111,10 @@ writeLn("y1=" + card.transform.position.valueAtTime(2, false)[1]);
 var errs = 0, ids = ["pop", "spin", "whip-left", "typewriter", "wiggle"];
 for (var q = 0; q < ids.length; q++) { pick(ids[q]); for (var k = 0; k < 8; k++) cf_tick(); try { __uiSnapshot(); } catch (e) { errs++; } if (!cf_ui.preview.__draw || !cf_ui.preview.__draw.length) errs++; }
 writeLn("drawErrors=" + errs);
+function fxNames(l) { var o = []; var fx = l.property("ADBE Effect Parade"); for (var i = 1; i <= fx.numProperties; i++) o.push(fx.property(i).name); return o.join(","); }
+comp.time = 2; pick("zoom-twirl-chroma-in"); cf_apply("transition"); writeLn("chromaFx=" + fxNames(comp.layer(1)));
+comp.time = 3; pick("light-leak-warm"); cf_apply("transition"); writeLn("leakFx=" + fxNames(comp.layer(1)));
+writeLn("leakOpacity=" + comp.layer(1).property("ADBE Effect Parade").property("CornFeed | Light Leak").property(4).valueAtTime(3, false));
 """
 
 

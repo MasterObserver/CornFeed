@@ -1,6 +1,6 @@
-/* Corn Feed for FilmCraft - panel.
- * Talks only to the local Corn Feed service (same origin, token in the URL fragment). Previews are
- * the exact keyframe curves Corn Feed writes into FilmCraft, sampled by the service, so what you see
+/* CornFeed for FilmCraft - panel.
+ * Talks only to the local CornFeed service (same origin, token in the URL fragment). Previews are
+ * the exact keyframe curves CornFeed writes into FilmCraft, sampled by the service, so what you see
  * on a card is what lands on the clip. No pack content is ever run as code here.
  */
 (function () {
@@ -107,9 +107,42 @@
     g.fillStyle = gr; rr(g, -w / 2, -h / 2, w, h, 28 * s); g.fill();
     g.fillStyle = b ? '#06222a' : '#2a1b05';
     g.font = '800 ' + Math.max(6, Math.round(100 * s)) + 'px Inter, "Segoe UI", system-ui, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b ? 'CLIP B' : 'CORN FEED', 0, 5 * s);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b ? 'CLIP B' : 'CORNFEED', 0, 5 * s);
   }
-  function drawFrame(cv, f, which) {
+  function rgb(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + a + ')'; }
+  // Chroma split: red and blue copies of the card on either side (radial = scaled from the centre)
+  function chromaGhosts(g, s, f) {
+    var amt = f.chroma || 0;
+    if (amt < 0.5) return;
+    var w = 860 * s, h = 250 * s, o = amt * s * 2.5;   // exaggerated: small thumbnails hide a few pixels
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    [[1, 'rgba(255,40,60,0.55)'], [-1, 'rgba(40,140,255,0.55)']].forEach(function (p) {
+      g.save();
+      if (f.chromaMode >= 0.5) { var k = 1 + p[0] * amt / 450; g.scale(k, k); }
+      else { var a = (f.chromaAngle || 0) * Math.PI / 180; g.translate(Math.cos(a) * o * p[0], Math.sin(a) * o * p[0]); }
+      g.fillStyle = p[1]; rr(g, -w / 2, -h / 2, w, h, 28 * s); g.fill();
+      g.restore();
+    });
+    g.restore();
+  }
+  function leakGlow(g, W, H, f, style) {
+    var k = (f.leak || 0) / 100;
+    if (k > 0.01) {
+      var st = style || { color1: [1, 0.45, 0.1], color2: [1, 0.15, 0.35], direction: 30 };
+      var a = (st.direction || 0) * Math.PI / 180, R = Math.max(W, H) * 0.9;
+      var x = W / 2 - Math.cos(a) * W * 0.5, y = H / 2 - Math.sin(a) * H * 0.5;
+      var gr = g.createRadialGradient(x, y, 0, x, y, R);
+      gr.addColorStop(0, rgb(st.color1, Math.min(1, k * 0.95)));
+      gr.addColorStop(0.45, rgb(st.color2, k * 0.55));
+      gr.addColorStop(1, rgb(st.color2, 0));
+      g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore();
+    }
+    if (f.bright > 0.5) {
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, f.bright / 125) + ')'; g.fillRect(0, 0, W, H); g.restore();
+    }
+  }
+  function drawFrame(cv, f, which, style) {
     var W = cv.width, H = cv.height, g = cv.getContext('2d'), s = W / CW;
     bg(g, W, H);
     if (!f) return;
@@ -123,16 +156,18 @@
     copies.forEach(function (cx) {
       g.save();
       g.translate(W / 2 + ((f.px || 0) + (f.ox || 0) + cx * CW) * s, H / 2 + ((f.py || 0) + (f.oy || 0)) * s);
-      g.rotate((f.rot || 0) * Math.PI / 180);
+      g.rotate(((f.rot || 0) + (f.twirl || 0) * 0.3) * Math.PI / 180);
       g.scale(f.sx === undefined ? 1 : f.sx, f.sy === undefined ? 1 : f.sy);
       if (f.wipe > 0) {
         var R = 2400 * s, a = ((f.wipeAngle === undefined ? 90 : f.wipeAngle) - 90) * Math.PI / 180;
         g.rotate(a); g.beginPath(); g.rect(-R / 2 + (f.wipe / 100) * R, -R, R * 2, R * 2); g.clip(); g.rotate(-a);
       }
+      chromaGhosts(g, s, f);
       card(g, s, which === 'b');
       g.restore();
     });
     g.restore();
+    leakGlow(g, W, H, f, style);
   }
   function stillFrame(p) {
     if (!p || !p.frames || !p.frames.length) return null;
@@ -148,7 +183,7 @@
       if (!token.on) return;
       var i = Math.floor(((now - start) / 1000) * p.fps) % (n + Math.round(p.fps * 0.35));
       if (i >= n) i = n - 1;
-      drawFrame(cv, p.frames[i], p.which ? p.which[i] : 'a');
+      drawFrame(cv, p.frames[i], p.which ? p.which[i] : 'a', p.leak);
       requestAnimationFrame(tick);
     })(start);
   }
@@ -262,7 +297,7 @@
   }
   function paintStill(it, slot, cv) {
     if (!it.supported || !slot || slot === 'add') { drawFrame(cv, null); return; }
-    getPreview(it.uid, slot).then(function (p) { var s = stillFrame(p); drawFrame(cv, s && s.f, s && s.which); }).catch(function () { drawFrame(cv, null); });
+    getPreview(it.uid, slot).then(function (p) { var s = stillFrame(p); drawFrame(cv, s && s.f, s && s.which, p.leak); }).catch(function () { drawFrame(cv, null); });
   }
   function hoverPlay(it, slot, cv) {
     if (!it.supported || !slot || slot === 'add') return;
@@ -326,12 +361,12 @@
         el('li', { text: 'Settings › AI Integrations › turn on “Let AI agents use this window”.' }),
         el('li', { text: 'Click the status pill at the top of this panel.' })
       ]));
-      root.appendChild(el('p', { class: 'note', text: 'Corn Feed signs in with FilmCraft’s challenge handshake; the token never leaves FilmCraft’s data folder. Without the panel, the CF presets in FilmCraft’s Effects panel still work.' }));
+      root.appendChild(el('p', { class: 'note', text: 'CornFeed signs in with FilmCraft’s challenge handshake; the token never leaves FilmCraft’s data folder. Without the panel, the CF presets in FilmCraft’s Effects panel still work.' }));
       return;
     }
     if (!s.clips.length) {
       root.appendChild(el('h2', { text: 'Select a clip in FilmCraft' }));
-      root.appendChild(el('p', { text: 'Corn Feed edits the clips selected on the timeline. Pick an In, Out or Loop animation in Browse and it will appear here with its timing and settings.' }));
+      root.appendChild(el('p', { text: 'CornFeed edits the clips selected on the timeline. Pick an In, Out or Loop animation in Browse and it will appear here with its timing and settings.' }));
       return;
     }
     s.clips.forEach(function (clip) {
@@ -349,10 +384,10 @@
           el('button', { class: 'btn danger', type: 'button', text: 'Remove', onclick: function () { api('remove', { clip: clip.clip, slot: sl }).then(function () { refreshSelection(true); }).catch(fail); } })
         ])]));
       });
-      if (!any) root.appendChild(el('p', { text: 'No Corn Feed animation on this clip yet.' }));
+      if (!any) root.appendChild(el('p', { text: 'No CornFeed animation on this clip yet.' }));
       if (any) root.appendChild(el('div', { class: 'row' }, [
         el('button', { class: 'btn', type: 'button', text: 'Re-sync timing', onclick: function () { api('resync', { clip: clip.clip }).then(function () { toast('Re-synced'); refreshSelection(true); }).catch(fail); } }),
-        el('button', { class: 'btn', type: 'button', text: 'Detach (keep keyframes)', title: 'Stop Corn Feed from managing this clip. The keyframes stay.', onclick: function () { api('detach', { clip: clip.clip }).then(function () { toast('Detached'); refreshSelection(true); }).catch(fail); } }),
+        el('button', { class: 'btn', type: 'button', text: 'Detach (keep keyframes)', title: 'Stop CornFeed from managing this clip. The keyframes stay.', onclick: function () { api('detach', { clip: clip.clip }).then(function () { toast('Detached'); refreshSelection(true); }).catch(fail); } }),
         el('button', { class: 'btn danger', type: 'button', text: 'Remove all', onclick: function () { api('remove', { clip: clip.clip }).then(function () { toast('Removed'); refreshSelection(true); }).catch(fail); } })
       ]));
     });
@@ -502,7 +537,7 @@
   function renderTools() {
     var root = $('#tools'); root.innerHTML = '';
     root.appendChild(el('h2', { text: 'FilmCraft preset library' }));
-    root.appendChild(el('p', { text: 'Every Corn Feed animation also lives in FilmCraft’s own Effects panel (Presets › Corn Feed) as “CF In / CF Out / CF Loop / CF Cut” presets, so it works even when this panel is closed.' }));
+    root.appendChild(el('p', { text: 'Every CornFeed animation also lives in FilmCraft’s own Effects panel (Presets › CornFeed) as “CF In / CF Out / CF Loop / CF Cut” presets, so it works even when this panel is closed.' }));
     root.appendChild(el('div', { class: 'row' }, [
       el('button', { class: 'btn primary', type: 'button', text: 'Install / refresh in FilmCraft and EffectCraft', onclick: function () { api('install-presets', {}).then(function (r) { toast(r.presets + ' presets in ' + r.files + ' file(s)' + (r.rescanned ? ', FilmCraft rescanned' : '')); }).catch(fail); } })
     ]));
@@ -518,7 +553,7 @@
       el('button', { class: 'btn', type: 'button', text: 'Sequence one after another', onclick: function () { shift('sequence', +frames.value); } })
     ]));
     root.appendChild(el('h2', { text: 'Keyframe Wingman' }));
-    root.appendChild(el('p', { text: 'Eases your own keyframes on the selected clips (Corn Feed’s baked keys are left alone). One undo step for the interpolation.' }));
+    root.appendChild(el('p', { text: 'Eases your own keyframes on the selected clips (CornFeed’s baked keys are left alone). One undo step for the interpolation.' }));
     var infl = el('input', { type: 'range', min: 5, max: 100, value: 66, 'aria-label': 'Influence' });
     var inflV = el('span', { class: 'note', text: '66%' });
     infl.addEventListener('input', function () { inflV.textContent = infl.value + '%'; });
@@ -532,7 +567,7 @@
     root.appendChild(wm);
     root.appendChild(el('h2', { text: 'Live timing' }));
     var live = el('input', { type: 'checkbox', checked: S.config.liveRetime !== false, 'aria-label': 'Live retime', onchange: function () { api('config', { liveRetime: live.checked }).then(function (c) { S.config = c; }).catch(fail); } });
-    root.appendChild(el('div', { class: 'row' }, [el('label', { text: 'Follow trims' }), live, el('span', { class: 'note', text: 'Re-bakes In/Out keyframes when you trim a Corn Feed clip, so animations stay glued to the edges.' })]));
+    root.appendChild(el('div', { class: 'row' }, [el('label', { text: 'Follow trims' }), live, el('span', { class: 'note', text: 'Re-bakes In/Out keyframes when you trim a CornFeed clip, so animations stay glued to the edges.' })]));
   }
   function shift(mode, frames) {
     api('shift', { mode: mode, frames: frames }).then(function (r) { toast('Moved ' + r.moved + ' clip(s)'); }).catch(fail);
@@ -543,7 +578,7 @@
     var root = $('#settings'); root.innerHTML = '';
     api('state').then(function (st) {
       S.config = st.config;
-      root.appendChild(el('h2', { text: 'Corn Feed ' + st.version + ' “' + st.codename + '”' }));
+      root.appendChild(el('h2', { text: 'CornFeed ' + st.version + ' “' + st.codename + '”' }));
       var kv = el('div', { class: 'kv' });
       function add(k, v) { kv.appendChild(el('span', { text: k })); kv.appendChild(el('b', { text: v })); }
       add('FilmCraft data folder', st.filmcraftData);
@@ -566,7 +601,7 @@
       var out = el('div');
       ub.appendChild(el('div', { class: 'row' }, [
         el('button', { class: 'btn primary', type: 'button', text: 'Check now', onclick: function () { checkUpdates(out); } }),
-        el('button', { class: 'btn', type: 'button', text: 'Roll back', title: 'Go back to the previous installed version', onclick: function () { api('update/rollback', {}).then(function (r) { toast('Back on ' + r.active + '. Restart Corn Feed.'); }).catch(fail); } })
+        el('button', { class: 'btn', type: 'button', text: 'Roll back', title: 'Go back to the previous installed version', onclick: function () { api('update/rollback', {}).then(function (r) { toast('Back on ' + r.active + '. Restart CornFeed.'); }).catch(fail); } })
       ]));
       ub.appendChild(out);
       root.appendChild(ub);
@@ -604,7 +639,7 @@
     out.innerHTML = '';
     if (!r.configured) { out.appendChild(el('p', { class: 'note', text: r.message })); return; }
     if (!r.app && !(r.packs || []).length) { out.appendChild(el('p', { class: 'note', text: 'You’re up to date (' + r.current + ').' })); return; }
-    if (r.app) out.appendChild(el('div', { class: 'box' }, [el('b', { text: 'Corn Feed ' + r.app.version }), el('p', { text: r.app.notes || '' })]));
+    if (r.app) out.appendChild(el('div', { class: 'box' }, [el('b', { text: 'CornFeed ' + r.app.version }), el('p', { text: r.app.notes || '' })]));
     (r.packs || []).forEach(function (p) { out.appendChild(el('div', { class: 'box' }, [el('b', { text: (p.name || p.id) + ' ' + p.version }), el('span', { class: 'note', text: p.installed ? ' (you have ' + p.installed + ')' : ' (new)' }), el('p', { text: p.notes || '' })])); });
     out.appendChild(el('button', { class: 'btn primary', type: 'button', text: 'Install updates', onclick: function () {
       out.appendChild(el('div', { class: 'progress' }, [el('i')]));
@@ -619,14 +654,14 @@
   // ------------------------------------------------------------------ update banner
   function hideBanner() { var b = $('#banner'); if (b) b.remove(); }
   function restartNow(v) {
-    status('Restarting Corn Feed ' + v + '…');
+    status('Restarting CornFeed ' + v + '…');
     api('restart', {}).then(function () {
-      document.body.innerHTML = '<div class="empty">Corn Feed ' + v + ' is starting in a new window. You can close this one.</div>';
+      document.body.innerHTML = '<div class="empty">CornFeed ' + v + ' is starting in a new window. You can close this one.</div>';
     }).catch(fail);
   }
   function showBanner(r) {
     hideBanner();
-    var what = r.app ? 'Corn Feed ' + r.app.version + ' is available' : (r.packs.length + ' pack update' + (r.packs.length === 1 ? '' : 's') + ' available');
+    var what = r.app ? 'CornFeed ' + r.app.version + ' is available' : (r.packs.length + ' pack update' + (r.packs.length === 1 ? '' : 's') + ' available');
     var b = el('div', { id: 'banner', class: 'banner', role: 'status' }, [
       el('span', { text: what + (r.app && r.app.notes ? ': ' + r.app.notes : '') }),
       el('button', { class: 'btn primary', type: 'button', text: 'Install', onclick: function () {
@@ -659,8 +694,8 @@
       refreshSelection(true);
       setTimeout(autoCheck, 1500);
       setInterval(function () { refreshSelection(false); }, 1200);
-      setInterval(function () { api('connection').then(function (c) { S.conn = c; renderConn(); }).catch(function () { S.conn = { connected: false, error: 'Corn Feed service stopped' }; renderConn(); }); }, 4000);
-    }).catch(function (e) { fail(e); $('#empty').hidden = false; $('#empty').textContent = 'Corn Feed could not start: ' + e.message; });
+      setInterval(function () { api('connection').then(function (c) { S.conn = c; renderConn(); }).catch(function () { S.conn = { connected: false, error: 'CornFeed service stopped' }; renderConn(); }); }, 4000);
+    }).catch(function (e) { fail(e); $('#empty').hidden = false; $('#empty').textContent = 'CornFeed could not start: ' + e.message; });
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#search').focus(); }

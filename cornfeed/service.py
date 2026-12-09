@@ -1,4 +1,4 @@
-"""The Corn Feed service: catalog, FilmCraft connection, library jobs and updates in one place.
+"""The CornFeed service: catalog, FilmCraft connection, library jobs and updates in one place.
 
 Used by the panel's HTTP API (server.py) and the command line (cli.py).
 """
@@ -11,7 +11,7 @@ import uuid
 
 from . import bake as B
 from . import compile as C
-from . import config, easing, ecpanel, effectcraft, fc, library, link, packs, paths, updater
+from . import config, easing, ecpanel, effectcraft, fc, library, link, migrate, packs, paths, updater
 from . import version as V
 from .version import CODENAME, UPDATE_PUBLIC_KEY, VERSION
 
@@ -84,6 +84,10 @@ class Service:
         self.update_result = None
         if self.cfg.get("effectcraftCli"):
             os.environ.setdefault("CORNFEED_EFFECTCRAFT_CLI", self.cfg["effectcraftCli"])
+        try:
+            migrate.folders(self.cfg)
+        except Exception:
+            pass
         self.reload_packs()
         self.lib = library.Library(self.cfg.get("libraryFolders") or [paths.user_library_dir()])
         self._stop = threading.Event()
@@ -91,9 +95,17 @@ class Service:
 
     def _refresh_installed(self):
         """Keep what lives inside FilmCraft and EffectCraft in step with this version (after updates)."""
+        renamed = []
         try:
-            if ecpanel.refresh_if_stale(self.packs) is not None:
+            renamed = migrate.installed()
+        except Exception:
+            pass
+        try:
+            stale = ecpanel.refresh_if_stale(self.packs) is not None
+            if stale or renamed or self.cfg.get("presetsVersion") != V.VERSION:
                 C.write_library(self.packs, paths.filmcraft_presets_dir(), float(self.cfg.get("fps") or 30.0))
+                self.cfg["presetsVersion"] = V.VERSION
+                config.save(self.cfg)
         except Exception:
             pass
 
@@ -148,6 +160,7 @@ class Service:
                 which.append("b")
             out["which"] = which
             out["still"] = pre + half * 0.6
+            out["leak"] = B.leak_style([ca], frame)
             return out
         d = float(duration or it.get("duration", 0.6))
         if slot == "in":
@@ -160,6 +173,7 @@ class Service:
         for t in B.frame_times(total, fps)[:-1]:
             out["frames"].append(_round(B.combine([c], t, total, frame)))
         out["still"] = still
+        out["leak"] = B.leak_style([c], frame)
         return out
 
     # ------------------------------------------------------------ connection
@@ -258,7 +272,7 @@ class Service:
         seq = f.sequence()
         st = f.store.get(f.doc_key(seq), clip)
         if not st or slot not in (st.get("slots") or {}):
-            raise fc.FCError("that clip has no Corn Feed %s animation" % slot)
+            raise fc.FCError("that clip has no CornFeed %s animation" % slot)
         a = {"uid": st["slots"][slot]["uid"]}
         for k in ("duration", "ease", "controls", "offset"):
             if k in (changes or {}):
@@ -325,7 +339,7 @@ class Service:
         fps = float(self.cfg.get("fps") or 30.0)
         written, problems = C.write_library(self.packs, paths.filmcraft_presets_dir(), fps)
         res = {"files": len(written), "presets": sum(w["presets"] for w in written), "problems": problems,
-               "folder": os.path.join(paths.filmcraft_presets_dir(), "Corn Feed"), "rescanned": False}
+               "folder": os.path.join(paths.filmcraft_presets_dir(), "CornFeed"), "rescanned": False}
         try:
             res["effectcraft"] = ecpanel.install(self.packs)
         except OSError as e:
@@ -461,7 +475,7 @@ def _xml_safe(it):
     if not it.get("supported") or it["type"] not in ("animation", "transition"):
         return False
     f = it.get("formulas") or {}
-    if any(k in f for k in ("wipe", "wipeAngle", "wipeFeather")) or it.get("motionTile"):
+    if any(k in f for k in ("wipe", "wipeAngle", "wipeFeather", "chroma", "twirl", "leak", "brightness")) or it.get("motionTile"):
         return False
     s = f.get("scale")
     if s and s.strip().startswith("[") or (s and "? [" in s) or (s and ": [" in s):

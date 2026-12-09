@@ -5,11 +5,11 @@
     python3 tools/release.py ... --publish --repo OWNER/REPO      # needs the GitHub CLI (gh)
 
 Produces dist/channel-<channel>.json and dist/channel-<channel>.json.sig. Upload them with the
-other dist/ files as release assets; point Corn Feed's Settings › Updates at
+other dist/ files as release assets; point CornFeed's Settings › Updates at
 
     https://github.com/OWNER/REPO/releases/latest/download/channel-stable.json
 
-Corn Feed checks the signature with the key built into each install, then each file's size and
+CornFeed checks the signature with the key built into each install, then each file's size and
 SHA-256, then runs the new build's self-test before switching to it.
 """
 import argparse
@@ -76,8 +76,8 @@ def main():
             raise SystemExit("--publish needs --repo OWNER/REPO")
         files = [pyz, out, out + ".sig", os.path.join(a.dist, "install.sh"), os.path.join(a.dist, "SHA256SUMS")] + \
             sorted(glob.glob(os.path.join(a.dist, "pack-*.zip")))
-        cmd = ["gh", "release", "create", "v" + version, "--repo", a.repo, "--title", "Corn Feed " + version,
-               "--notes", a.notes or "Corn Feed " + version] + files
+        cmd = ["gh", "release", "create", "v" + version, "--repo", a.repo, "--title", "CornFeed " + version,
+               "--notes", a.notes or "CornFeed " + version] + files
         print("running: " + " ".join(cmd[:8]) + " …")
         return subprocess.call(cmd)
     return 0

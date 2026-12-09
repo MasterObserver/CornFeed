@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------------------
-// Corn Feed panel for EffectCraft (ScriptUI). Appended after the shared After Effects engine
+// CornFeed panel for EffectCraft (ScriptUI). Appended after the shared After Effects engine
 // (presets.js, exprgen.js, ae.jsx, ae_keys.jsx) and the packs (CF_PACKS) by `cornfeed`.
 //
 // Animations are live expressions driven by CF IN / CF OUT layer markers, exactly as in the After
@@ -164,7 +164,7 @@ function cf_draw() {
         g.lineTo(cx + pts[0][0] * cs - pts[0][1] * sn, cy + pts[0][0] * sn + pts[0][1] * cs);
         g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [col[0], col[1], col[2], st.op]));
         if (Math.abs(st.rot) < 2 && st.sx > 0.5 && st.sx < 1.6 && right - left > cw * 0.6) {
-            var label = p.type === 'text' ? 'CORN FEED'.substring(0, Math.round(9 * st.reveal)) : 'CORN FEED';
+            var label = p.type === 'text' ? 'CORNFEED'.substring(0, Math.round(8 * st.reveal)) : 'CORNFEED';
             var fs = Math.max(6, Math.round(60 * S * st.sx));
             try { g.drawString(label, g.newPen(g.PenType.SOLID_COLOR, [0.16, 0.1, 0.02, st.op], 1), cx - fs * 2.6, cy - fs * 0.6, ScriptUI.newFont('dialog', 'BOLD', fs)); } catch (e) { }
         }
@@ -283,7 +283,7 @@ function cf_refreshLayer() {
     cf_layerRows = rows;
     cf_ui.layerList.removeAll();
     for (var j = 0; j < rows.length; j++) { cf_ui.layerList.add('item', rows[j].text); }
-    cf_ui.layerNote.text = sel.layers.length ? (rows.length ? 'Settings live in Effect Controls. Drag the CF IN / CF OUT markers to retime.' : 'No Corn Feed animations on the selected layers.') : 'Select layers in the Timeline.';
+    cf_ui.layerNote.text = sel.layers.length ? (rows.length ? 'Settings live in Effect Controls. Drag the CF IN / CF OUT markers to retime.' : 'No CornFeed animations on the selected layers.') : 'Select layers in the Timeline.';
 }
 function cf_removeSlot() {
     var i = cf_ui.layerList.selection ? cf_ui.layerList.selection.index : -1;
@@ -341,7 +341,7 @@ function cf_tool(fn, args, done) {
 
 // ------------------------------------------------------------------ building the panel
 function cf_build(container) {
-    var win = (container instanceof Panel) ? container : new Window('palette', 'Corn Feed', undefined, { resizeable: true });
+    var win = (container instanceof Panel) ? container : new Window('palette', 'CornFeed', undefined, { resizeable: true });
     win.orientation = 'column';
     win.alignChildren = ['fill', 'top'];
     win.spacing = 6;
@@ -349,9 +349,9 @@ function cf_build(container) {
 
     var head = win.add('group');
     head.alignChildren = ['left', 'center'];
-    var title = head.add('statictext', undefined, 'Corn Feed');
+    var title = head.add('statictext', undefined, 'CornFeed');
     try { title.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 14); } catch (e) { }
-    head.add('statictext', undefined, 'v' + CF.version).helpTip = 'Updates install with the Corn Feed app (it checks GitHub when it starts, or run: cornfeed update).';
+    head.add('statictext', undefined, 'v' + CF.version).helpTip = 'Updates install with the CornFeed app (it checks GitHub when it starts, or run: cornfeed update).';
     cf_ui.count = head.add('statictext', undefined, '');
     cf_ui.count.preferredSize = [90, -1];
 

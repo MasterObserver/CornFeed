@@ -1,6 +1,6 @@
-# Working on Corn Feed (for ChatGPT / Codex and other AI helpers)
+# Working on CornFeed (for ChatGPT / Codex and other AI helpers)
 
-Corn Feed is Adam's personal animation library for ArtCraft's **FilmCraft** (video editor) and
+CornFeed is Adam's personal animation library for ArtCraft's **FilmCraft** (video editor) and
 **EffectCraft** (motion graphics), on macOS and Linux (Steam Deck included). Claude does the main
 builds; other assistants help with **small, contained tasks**. Read this whole file first.
 

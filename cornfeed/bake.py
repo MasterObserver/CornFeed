@@ -1,4 +1,4 @@
-"""Bake Corn Feed animations into FilmCraft keyframes.
+"""Bake CornFeed animations into FilmCraft keyframes.
 
 FilmCraft has no expressions, so an animation is sampled once per frame and turned into the
 fewest keyframes that reproduce it within a visual tolerance (``simplify``). Linear keys sampled
@@ -34,12 +34,24 @@ CHANNELS = {
     "dblur": ("add", 0.0), "dblurAngle": ("last", 0.0),
     "wipe": ("max", 0.0), "wipeAngle": ("wipe", 90.0), "wipeFeather": ("wipe", 0.0),
     "ox": ("add", 0.0), "oy": ("add", 0.0),
+    # RGB split: amount in pixels, angle in degrees, mode 0 = linear / 1 = radial (from the centre)
+    "chroma": ("add", 0.0), "chromaAngle": ("last", 0.0), "chromaMode": ("last", 0.0),
+    "twirl": ("add", 0.0), "twirlRadius": ("last", 50.0),
+    # light leak intensity 0..100 (its look comes from the item's "leak" style)
+    "leak": ("add", 0.0),
+    # brightness boost -100..100
+    "bright": ("add", 0.0),
 }
+
+# channels that only matter next to their main channel
+COMPANIONS = {"wipeAngle": "wipe", "wipeFeather": "wipe", "dblurAngle": "dblur",
+              "chromaAngle": "chroma", "chromaMode": "chroma", "twirlRadius": "twirl"}
 
 # max error per channel before another key is needed
 TOLERANCE = {"px": 0.25, "py": 0.25, "ox": 0.25, "oy": 0.25, "sx": 0.0008, "sy": 0.0008, "rot": 0.05,
              "op": 0.002, "blur": 0.15, "dblur": 0.15, "dblurAngle": 0.05, "wipe": 0.1, "wipeAngle": 0.05,
-             "wipeFeather": 0.2}
+             "wipeFeather": 0.2, "chroma": 0.2, "chromaAngle": 0.05, "chromaMode": 0.5, "twirl": 0.1,
+             "twirlRadius": 0.1, "leak": 0.2, "bright": 0.15}
 
 
 class BakeError(Exception):
@@ -159,6 +171,17 @@ class Contribution:
                 out["wipe"] = _vec2(f["wipe"](env), 0.0)[0]
                 out["wipeAngle"] = _vec2(f["wipeAngle"](env), 90.0)[0] if "wipeAngle" in f else 90.0
                 out["wipeFeather"] = _vec2(f["wipeFeather"](env), 0.0)[0] if "wipeFeather" in f else 0.0
+            if "chroma" in f:
+                out["chroma"] = _vec2(f["chroma"](env), 0.0)[0]
+                out["chromaAngle"] = _vec2(f["chromaAngle"](env), 0.0)[0] if "chromaAngle" in f else 0.0
+                out["chromaMode"] = 1.0 if "chromaMode" in f and _vec2(f["chromaMode"](env), 0.0)[0] >= 0.5 else 0.0
+            if "twirl" in f:
+                out["twirl"] = _vec2(f["twirl"](env), 0.0)[0]
+                out["twirlRadius"] = _vec2(f["twirlRadius"](env), 50.0)[0] if "twirlRadius" in f else 50.0
+            if "leak" in f:
+                out["leak"] = _vec2(f["leak"](env), 0.0)[0]
+            if "brightness" in f:
+                out["bright"] = _vec2(f["brightness"](env), 0.0)[0]
         except (FormulaError, TypeError, ValueError, ZeroDivisionError) as e:
             raise BakeError("%s: %s" % (self.item.get("name"), e))
         for k, v in list(out.items()):
@@ -185,9 +208,15 @@ def combine(contribs, t, total, frame):
     if best_wipe is not None:
         vals["wipe"] = max(0.0, min(100.0, best_wipe[0]))
         vals["wipeAngle"], vals["wipeFeather"] = best_wipe[1], max(0.0, best_wipe[2])
-    for ch in ("blur", "dblur"):
+    for ch in ("blur", "dblur", "chroma"):
         if ch in vals:
             vals[ch] = max(0.0, vals[ch])
+    if "leak" in vals:
+        vals["leak"] = max(0.0, min(100.0, vals["leak"]))
+    if "bright" in vals:
+        vals["bright"] = max(-100.0, min(100.0, vals["bright"]))
+    if "twirlRadius" in vals:
+        vals["twirlRadius"] = max(0.0, min(100.0, vals["twirlRadius"]))
     if "op" in vals:
         vals["op"] = max(0.0, min(1.0, vals["op"]))
     return vals
@@ -251,17 +280,52 @@ def bake(contribs, total, fps, frame=(1920, 1080)):
     out = {}
     for ch, vals in series.items():
         neutral = CHANNELS[ch][1]
-        if all(abs(v - neutral) < 1e-9 for v in vals) and ch not in ("wipeAngle", "wipeFeather", "dblurAngle"):
+        if all(abs(v - neutral) < 1e-9 for v in vals) and ch not in COMPANIONS:
             continue
         keep = simplify(times, vals, TOLERANCE.get(ch, 0.01))
         out[ch] = [(times[i], vals[i]) for i in keep]
     # companions only matter when their main channel exists
-    if "wipe" not in out:
-        out.pop("wipeAngle", None)
-        out.pop("wipeFeather", None)
-    if "dblur" not in out:
-        out.pop("dblurAngle", None)
+    for ch, main in COMPANIONS.items():
+        if main not in out:
+            out.pop(ch, None)
     return out
+
+
+# The look of a light leak (FilmCraft's Light Leaks effect). Items set any of these under "leak";
+# numbers may also be formulas of the item's controls (``"c.direction"``).
+LEAK_DEFAULTS = {"color1": [1.0, 0.45, 0.1], "color2": [1.0, 0.15, 0.35], "scale": 100.0, "direction": 30.0,
+                 "speed": 1.0, "seed": 0.0, "mode": 0}
+LEAK_MODES = {"screen": 0, "add": 1, "overlay": 2}
+
+
+def leak_style(contribs, frame=(1920, 1080)):
+    """The leak look of the first contribution that has one (None when nothing leaks)."""
+    for c in contribs:
+        if "leak" not in c.fx:
+            continue
+        style = dict(LEAK_DEFAULTS)
+        raw = c.item.get("leak") or {}
+        env = c.env(0.0, max(c.duration, 0.001), frame)
+        for k in LEAK_DEFAULTS:
+            v = raw.get(k)
+            if v is None:
+                continue
+            try:
+                if k == "mode":
+                    v = LEAK_MODES.get(str(v).lower(), v)
+                    style[k] = int(max(0, min(2, float(v))))
+                elif k in ("color1", "color2"):
+                    rgb = [max(0.0, min(1.0, float(x))) for x in list(v)[:3]]
+                    if len(rgb) == 3:
+                        style[k] = rgb
+                elif isinstance(v, str):
+                    style[k] = float(compile_formula(v)(env))
+                else:
+                    style[k] = float(v)
+            except (FormulaError, TypeError, ValueError, ZeroDivisionError):
+                pass
+        return style
+    return None
 
 
 def merge_times(*tracks):

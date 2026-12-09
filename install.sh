@@ -1,12 +1,12 @@
 #!/bin/sh
-# Corn Feed (FilmCraft + EffectCraft) - installer for macOS and Linux.
+# CornFeed (FilmCraft + EffectCraft) - installer for macOS and Linux.
 #
 #   ./install.sh                     install the cornfeed-*.pyz next to this script
 #   ./install.sh https://…/releases/latest/download/          download, verify (SHA256SUMS), install
 #   curl -fsSL <release>/install.sh | sh                        same, from the release this script came with
 #
 # Installs for the current user only (no sudo): ~/.local/share/cornfeed, ~/.local/bin/cornfeed, an app
-# menu entry, and Corn Feed's presets into FilmCraft's Effect Presets folder.
+# menu entry, and CornFeed's presets into FilmCraft's Effect Presets folder.
 set -eu
 
 need() { command -v "$1" >/dev/null 2>&1; }
@@ -19,8 +19,8 @@ if [ -z "$PY" ]; then
   done
 fi
 if [ -z "$PY" ]; then
-  if [ "$(uname -s)" = "Darwin" ]; then say "Corn Feed needs Python 3. Run: xcode-select --install   (then run this again)";
-  else say "Corn Feed needs Python 3.8 or newer (python3). Install it with your package manager first."; fi
+  if [ "$(uname -s)" = "Darwin" ]; then say "CornFeed needs Python 3. Run: xcode-select --install   (then run this again)";
+  else say "CornFeed needs Python 3.8 or newer (python3). Install it with your package manager first."; fi
   exit 1
 fi
 
@@ -64,6 +64,6 @@ fi
 say "Installing $(basename "$PYZ")…"
 "$PY" "$PYZ" install --from "$PYZ"
 say ""
-say "Done. Start Corn Feed from your app menu or run: cornfeed"
+say "Done. Start CornFeed from your app menu or run: cornfeed"
 say "FilmCraft: turn on Settings › AI Integrations › Let AI agents use this window so the panel can drive it."
 say "EffectCraft: Window › CornFeed.jsx (restart EffectCraft if it was open)."

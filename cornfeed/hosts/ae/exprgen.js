@@ -1,4 +1,4 @@
-/* Corn Feed - expression generator + apply-plan builder.
+/* CornFeed - expression generator + apply-plan builder.
  * Turns "this layer should have In: Slide Up and Loop: Float" into a list of host-neutral
  * operations the host adapter executes (add controls, set expressions, place CF IN / CF OUT markers...).
  *
@@ -17,8 +17,8 @@
 })(typeof window !== 'undefined' ? window : this, function (P) {
   'use strict';
 
-  var HEADER = '// Corn Feed live animation (generated: edits here are overwritten)';
-  var LEGACY_HEADERS = ['// Atomation Composer'];
+  var HEADER = '// CornFeed live animation (generated: edits here are overwritten)';
+  var LEGACY_HEADERS = ['// Corn Feed', '// Atomation Composer'];
 
   // Easing curves (ease-out shape, 0..1 -> 0..1). Shared by AE expressions and panel previews.
   var EASE_SRC = [
@@ -87,9 +87,10 @@
 
   var COMBINE = {
     position: 'add2', positionX: 'addX', positionY: 'addY', scale: 'mul2', scale1: 'mul1', rotation: 'add1',
-    opacity: 'mul1', blur: 'add1pos', dblur: 'add1pos'
+    opacity: 'mul1', blur: 'add1pos', dblur: 'add1pos', chroma: 'add1pos', twirl: 'add1', leak: 'add1', brightness: 'add1'
   };
-  var FORMULA_KEY = { position: 'position', positionX: 'position', positionY: 'position', scale: 'scale', scale1: 'scale', rotation: 'rotation', opacity: 'opacity', blur: 'blur', dblur: 'dblur' };
+  var FORMULA_KEY = { position: 'position', positionX: 'position', positionY: 'position', scale: 'scale', scale1: 'scale', rotation: 'rotation', opacity: 'opacity', blur: 'blur', dblur: 'dblur',
+    chroma: 'chroma', twirl: 'twirl', leak: 'leak', brightness: 'brightness' };
 
   /** anims: [{slot, preset}] in stacking order. Returns expression string or '' if nothing contributes. */
   function genExpr(target, anims) {
@@ -136,6 +137,62 @@
     else if (which === 'angle') lines.push('ba');
     else lines.push('Math.max(0, bf)');
     return lines.join('\n');
+  }
+
+  // One value from several contributors, as a statement block that ends with `var <name>=...;`
+  // (no header): add-combined for main channels, last contributor wins for companions.
+  function genVar(key, anims, name, neutral) {
+    var used = anims.filter(function (x) { return x.preset[key] !== undefined; });
+    var lines = ['var ' + name + '=' + neutral + ';'];
+    var mode = COMBINE[key] ? 'add' : 'last';
+    used.forEach(function (x) {
+      lines.push(name + '=(function(){ ' + contribPrelude(x.slot, x.preset) + ' var d=(' + x.preset[key] + '); return ' +
+        (mode === 'add' ? name + '+d' : 'd') + '; })();');
+    });
+    return lines.join('\n');
+  }
+  function anyKey(anims, key) { return anims.some(function (x) { return x.preset[key] !== undefined; }); }
+
+  // EffectCraft popups are 1-based, like After Effects'. Screen / Add in 4-Color Gradient's list.
+  var LEAK_BLEND = { 0: 5, 1: 3, 2: 6, screen: 5, add: 3, overlay: 6 };
+  var FX_TWIRL = 'CornFeed | Twirl', FX_CHROMA = 'CornFeed | Chroma', FX_LEAK = 'CornFeed | Light Leak', FX_BRIGHT = 'CornFeed | Brightness';
+
+  /** Twirl, chroma split, light leak and brightness effects (shared by layers and transition layers). */
+  function extraFxOps(anims, ops, layer) {
+    var has = function (n) { return layer ? hasEffect(layer, n) : false; };
+    if (anyKey(anims, 'twirl')) {
+      ops.push({ op: 'ensureEffect', name: FX_TWIRL, matchName: 'ADBE Twirl', params: [] });
+      ops.push({ op: 'setExpr', fx: FX_TWIRL, m: 'ADBE Twirl-0001', i: 1, expr: HEAD + genVar('twirl', anims, 'tw', 0) + '\ntw' });
+      ops.push({ op: 'setExpr', fx: FX_TWIRL, m: 'ADBE Twirl-0002', i: 2, expr: HEAD + genVar('twirlRadius', anims, 'tr', 50) + '\nMath.max(0, Math.min(100, tr))' });
+    } else if (has(FX_TWIRL)) ops.push({ op: 'removeEffect', name: FX_TWIRL });
+    if (anyKey(anims, 'chroma')) {
+      // 3D Glasses on its own layer, Balanced Colored Red Blue: red one way, green+blue the other
+      var pre = HEAD + genVar('chroma', anims, 'cr', 0) + '\n' + genVar('chromaAngle', anims, 'ca', 0) + '\n' + genVar('chromaMode', anims, 'cm', 0) + '\ncr=Math.max(0,cr);\n';
+      ops.push({ op: 'ensureEffect', name: FX_CHROMA, matchName: 'ADBE 3D Glasses2', params: [
+        { m: 'ADBE 3D Glasses2-0007', i: 7, v: 1 }, { m: 'ADBE 3D Glasses2-0009', i: 9, v: 6 }, { m: 'ADBE 3D Glasses2-0010', i: 10, v: 0 }] });
+      ops.push({ op: 'setExpr', fx: FX_CHROMA, m: 'ADBE 3D Glasses2-0005', i: 5, expr: pre + 'cm>=0.5 ? cr*1.4 : 2*cr*Math.cos(ca*Math.PI/180)' });
+      ops.push({ op: 'setExpr', fx: FX_CHROMA, m: 'ADBE 3D Glasses2-0006', i: 6, expr: pre + 'cm>=0.5 ? 0 : -2*cr*Math.sin(ca*Math.PI/180)' });
+    } else if (has(FX_CHROMA)) ops.push({ op: 'removeEffect', name: FX_CHROMA });
+    var leakers = anims.filter(function (x) { return x.preset.leak !== undefined; });
+    if (leakers.length) {
+      var x = leakers[0], st = x.preset.leakStyle || {};
+      var col = function (c, d) { c = c || d; return [Number(c[0]), Number(c[1]), Number(c[2]), 1]; };
+      var num = function (v, d) { return (v === undefined || v === null) ? String(d) : (typeof v === 'number' ? String(v) : '(function(){ ' + contribPrelude(x.slot, x.preset) + ' return (' + v + '); })()'); };
+      var geo = HEAD + 'var d=(' + num(st.direction, 30) + ')*Math.PI/180, w=thisLayer.width, hh=thisLayer.height, sp=' + num(st.speed, 1) + ', sd=' + num(st.seed, 0) + ';\n' +
+        'var ex=w/2-Math.cos(d)*w*0.55, ey=hh/2-Math.sin(d)*hh*0.55, qx=-Math.sin(d), qy=Math.cos(d), fx2=w/2+Math.cos(d)*w*0.6, fy2=hh/2+Math.sin(d)*hh*0.6;\n' +
+        'var dr=Math.sin(time*sp*0.35+sd)*0.18;\n';
+      var pts = ['[ex+qx*w*(0.22+dr), ey+qy*hh*(0.22+dr)]', '[ex-qx*w*(0.25-dr), ey-qy*hh*(0.25-dr)]', '[fx2+qx*w*0.45, fy2+qy*hh*0.45]', '[fx2-qx*w*0.45, fy2-qy*hh*0.45]'];
+      var params = [{ m: 'ADBE 4ColorGradient-0002', i: 2, v: 600 }, { m: 'ADBE 4ColorGradient-0005', i: 5, v: LEAK_BLEND[st.mode === undefined ? 0 : st.mode] || 5 },
+        { m: 'color1', g: [1, 2], v: col(st.color1, [1, 0.45, 0.1]) }, { m: 'color2', g: [1, 4], v: col(st.color2, [1, 0.15, 0.35]) },
+        { m: 'color3', g: [1, 6], v: [0, 0, 0, 1] }, { m: 'color4', g: [1, 8], v: [0, 0, 0, 1] }];
+      ops.push({ op: 'ensureEffect', name: FX_LEAK, matchName: 'ADBE 4ColorGradient', params: params });
+      for (var pi = 0; pi < 4; pi++) ops.push({ op: 'setExpr', fx: FX_LEAK, m: 'point' + (pi + 1), g: [1, pi * 2 + 1], expr: geo + pts[pi] });
+      ops.push({ op: 'setExpr', fx: FX_LEAK, m: 'ADBE 4ColorGradient-0004', i: 4, expr: HEAD + genVar('leak', anims, 'lk', 0) + '\nMath.max(0, Math.min(100, lk))' });
+    } else if (has(FX_LEAK)) ops.push({ op: 'removeEffect', name: FX_LEAK });
+    if (anyKey(anims, 'brightness')) {
+      ops.push({ op: 'ensureEffect', name: FX_BRIGHT, matchName: 'ADBE Brightness & Contrast 2', params: [{ m: 'ADBE Brightness & Contrast 2-0003', i: 3, v: 1 }] });
+      ops.push({ op: 'setExpr', fx: FX_BRIGHT, m: 'ADBE Brightness & Contrast 2-0001', i: 1, expr: HEAD + genVar('brightness', anims, 'br', 0) + '\nMath.max(-150, Math.min(150, br*0.6))' });
+    } else if (has(FX_BRIGHT)) ops.push({ op: 'removeEffect', name: FX_BRIGHT });
   }
 
   // ---------- layer state ----------
@@ -190,9 +247,9 @@
     });
   }
 
-  var FX_BLUR = 'Corn Feed | Blur';
-  var FX_WIPE = 'Corn Feed | Wipe';
-  var LEGACY_FX = ['Atomation | Blur', 'Atomation | Wipe'];
+  var FX_BLUR = 'CornFeed | Blur';
+  var FX_WIPE = 'CornFeed | Wipe';
+  var LEGACY_FX = ['Corn Feed | Blur', 'Corn Feed | Wipe', 'Atomation | Blur', 'Atomation | Wipe'];
   var MARKER = { in: P.MARKER_IN, textIn: P.MARKER_IN, out: P.MARKER_OUT, textOut: P.MARKER_OUT };
   var SIDE = { in: 'in', textIn: 'in', out: 'out', textOut: 'out' };
 
@@ -317,6 +374,7 @@
     } else if (hasEffect(layer, FX_WIPE)) {
       ops.push({ op: 'removeEffect', name: FX_WIPE });
     }
+    extraFxOps(anims, ops, layer);
     return { ops: ops, warnings: warnings, state: state };
   }
 
@@ -338,9 +396,9 @@
     var slot = 'transition';
     var anims = [{ slot: slot, preset: preset }];
     var ops = controlOps(slot, preset, null);
-    var TF = 'Corn Feed | Transform';
+    var TF = 'CornFeed | Transform';
     if (preset.tile) {
-      ops.push({ op: 'ensureEffect', name: 'Corn Feed | Tile', matchName: 'ADBE Tile', params: [
+      ops.push({ op: 'ensureEffect', name: 'CornFeed | Tile', matchName: 'ADBE Tile', params: [
         { m: 'ADBE Tile-0004', i: 4, v: 300 }, { m: 'ADBE Tile-0005', i: 5, v: 300 }, { m: 'ADBE Tile-0006', i: 6, v: 1 }] });
     }
     if (preset.position || preset.scale || preset.rotation) {
@@ -355,13 +413,14 @@
       if (preset.rotation) ops.push({ op: 'setExpr', fx: TF, m: 'ADBE Geometry2-0007', i: 8, expr: genExpr('rotation', anims) });
     }
     if (preset.dblur) {
-      ops.push({ op: 'ensureEffect', name: 'Corn Feed | Motion Blur', matchName: 'ADBE Motion Blur', params: [{ m: 'ADBE Motion Blur-0001', i: 1, v: Number(preset.dblurAngle) || 0 }] });
-      ops.push({ op: 'setExpr', fx: 'Corn Feed | Motion Blur', m: 'ADBE Motion Blur-0002', i: 2, expr: genExpr('dblur', anims) });
+      ops.push({ op: 'ensureEffect', name: 'CornFeed | Motion Blur', matchName: 'ADBE Motion Blur', params: [{ m: 'ADBE Motion Blur-0001', i: 1, v: Number(preset.dblurAngle) || 0 }] });
+      ops.push({ op: 'setExpr', fx: 'CornFeed | Motion Blur', m: 'ADBE Motion Blur-0002', i: 2, expr: genExpr('dblur', anims) });
     }
     if (preset.blur) {
       ops.push({ op: 'ensureEffect', name: FX_BLUR, matchName: 'ADBE Gaussian Blur 2', params: [{ m: 'ADBE Gaussian Blur 2-0003', i: 3, v: 1 }] });
       ops.push({ op: 'setExpr', fx: FX_BLUR, m: 'ADBE Gaussian Blur 2-0001', i: 1, expr: genExpr('blur', anims) });
     }
+    extraFxOps(anims, ops, null);
     if (preset.opacity) {
       // solid-based (flash / dip): layer opacity is 0..100
       ops.push({ op: 'setExpr', target: 'opacity', expr: genExpr('opacity', anims) });

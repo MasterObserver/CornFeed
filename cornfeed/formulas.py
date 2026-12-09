@@ -1,4 +1,4 @@
-"""Safe evaluator for Corn Feed pack formulas.
+"""Safe evaluator for CornFeed pack formulas.
 
 Pack formulas are tiny JavaScript expressions (the same strings the browser previews run and the
 After Effects edition turns into expressions), for example ``"[0, c.distance*a*dir]"`` or

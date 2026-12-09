@@ -2,8 +2,8 @@
   "schema": "cornfeed.pack/1",
   "id": "cornfeed.starter",
   "name": "Starter Animations",
-  "version": "1.0.0",
-  "author": "Corn Feed",
+  "version": "1.1.0",
+  "author": "CornFeed",
   "description": "Built-in live animations, text animations and transitions.",
   "minAppVersion": "0.2.0",
   "hosts": [
@@ -46,6 +46,14 @@
     {
       "id": "transitions",
       "name": "Transitions"
+    },
+    {
+      "id": "chroma",
+      "name": "Chroma"
+    },
+    {
+      "id": "light",
+      "name": "Light Leaks"
     }
   ],
   "items": [
@@ -1652,6 +1660,1329 @@
         0,
         0
       ]
+    },
+    {
+      "id": "chroma-split",
+      "type": "animation",
+      "name": "Chroma Split",
+      "category": "chroma",
+      "tags": [
+        "chroma",
+        "rgb",
+        "effect"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount (px)",
+          "type": "slider",
+          "default": 14,
+          "min": 0,
+          "max": 400
+        },
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "angle",
+          "default": 0
+        },
+        {
+          "key": "radial",
+          "name": "Radial (from center)",
+          "type": "checkbox",
+          "default": false
+        },
+        {
+          "key": "flicker",
+          "name": "Flicker %",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "speed",
+          "name": "Flicker Speed",
+          "type": "slider",
+          "default": 8,
+          "min": 0,
+          "max": 60,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "chroma": "c.amount * Math.max(0, 1 + c.flicker/100 * nz(t*c.speed + 11.3))",
+        "chromaAngle": "c.angle",
+        "chromaMode": "c.radial ? 1 : 0"
+      }
+    },
+    {
+      "id": "chroma-split-io",
+      "type": "animation",
+      "name": "Chroma Split",
+      "category": "chroma",
+      "tags": [
+        "chroma",
+        "rgb"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.6,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount (px)",
+          "type": "slider",
+          "default": 90,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "angle",
+          "name": "Angle",
+          "type": "angle",
+          "default": 0
+        },
+        {
+          "key": "radial",
+          "name": "Radial (from center)",
+          "type": "checkbox",
+          "default": false
+        },
+        {
+          "key": "fade",
+          "name": "Fade",
+          "type": "checkbox",
+          "default": true
+        }
+      ],
+      "formulas": {
+        "chroma": "c.amount*a",
+        "chromaAngle": "c.angle",
+        "chromaMode": "c.radial ? 1 : 0",
+        "opacity": "c.fade ? 1 - a : 1"
+      }
+    },
+    {
+      "id": "chroma-zoom",
+      "type": "animation",
+      "name": "Chroma Zoom",
+      "category": "chroma",
+      "tags": [
+        "chroma",
+        "scale"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.7,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "scale",
+          "name": "From / To Scale %",
+          "type": "slider",
+          "default": 170,
+          "min": 10,
+          "max": 2000
+        },
+        {
+          "key": "amount",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 10,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "1 + a*(c.scale/100 - 1)",
+        "chroma": "c.amount*a",
+        "chromaMode": "1",
+        "opacity": "1-a",
+        "blur": "c.blur*a"
+      }
+    },
+    {
+      "id": "chroma-twirl",
+      "type": "animation",
+      "name": "Chroma Twirl",
+      "category": "chroma",
+      "tags": [
+        "chroma",
+        "twirl"
+      ],
+      "slots": [
+        "in",
+        "out"
+      ],
+      "duration": 0.8,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "twirl",
+          "name": "Twirl °",
+          "type": "slider",
+          "default": 220,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "amount",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 60,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "scale",
+          "name": "From / To Scale %",
+          "type": "slider",
+          "default": 135,
+          "min": 100,
+          "max": 400
+        }
+      ],
+      "formulas": {
+        "twirl": "dir*a*c.twirl",
+        "twirlRadius": "70",
+        "chroma": "c.amount*a",
+        "chromaMode": "1",
+        "scale": "1 + a*(c.scale/100 - 1)",
+        "opacity": "1-a"
+      }
+    },
+    {
+      "id": "chroma-glitch",
+      "type": "animation",
+      "name": "Chroma Glitch",
+      "category": "chroma",
+      "tags": [
+        "chroma",
+        "glitch",
+        "loop"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Amount (px)",
+          "type": "slider",
+          "default": 45,
+          "min": 0,
+          "max": 400
+        },
+        {
+          "key": "rate",
+          "name": "Glitches / sec",
+          "type": "slider",
+          "default": 2.5,
+          "min": 0,
+          "max": 20,
+          "step": 0.1
+        },
+        {
+          "key": "jitter",
+          "name": "Jitter (px)",
+          "type": "slider",
+          "default": 16,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "chroma": "c.amount * Math.max(0, nz(t*c.rate + 5.7) - 0.3) / 0.7 * 1.5",
+        "chromaAngle": "nz(t*c.rate*0.5 + 2.2)*35",
+        "position": "[nz(t*c.rate + 5.7) > 0.45 ? nz(t*31 + 1.3)*c.jitter : 0, 0]"
+      }
+    },
+    {
+      "id": "zoom-twirl-chroma-in",
+      "type": "transition",
+      "name": "Zoom & Twirl Chroma Split In",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "zoom",
+        "twirl"
+      ],
+      "duration": 0.9,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 260,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "twirl",
+          "name": "Twirl °",
+          "type": "slider",
+          "default": 160,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 14,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1 + k*(c.zoom/100 - 1) : 1 + k*(Math.pow(c.zoom/100, 0.35) - 1)",
+        "twirl": "s*c.twirl",
+        "twirlRadius": "65",
+        "chroma": "k*c.chroma",
+        "chromaMode": "1",
+        "blur": "k*c.blur"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "zoom-twirl-chroma-shake-in",
+      "type": "transition",
+      "name": "Zoom & Twirl Chroma Split & Shake In",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "zoom",
+        "twirl",
+        "shake"
+      ],
+      "duration": 1.0,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 260,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "twirl",
+          "name": "Twirl °",
+          "type": "slider",
+          "default": 160,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 14,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "shake",
+          "name": "Shake (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "shakeSpeed",
+          "name": "Shake Speed",
+          "type": "slider",
+          "default": 18,
+          "min": 0,
+          "max": 60,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1 + k*(c.zoom/100 - 1) : 1 + k*(Math.pow(c.zoom/100, 0.35) - 1)",
+        "twirl": "s*c.twirl",
+        "twirlRadius": "65",
+        "chroma": "k*c.chroma",
+        "chromaMode": "1",
+        "blur": "k*c.blur",
+        "position": "[nz(t*c.shakeSpeed + 1.7)*c.shake*k, nz(t*c.shakeSpeed + 9.1)*c.shake*k]",
+        "rotation": "nz(t*c.shakeSpeed + 4.4)*c.shake*0.04*k"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "zoom-twirl-chroma-out",
+      "type": "transition",
+      "name": "Zoom & Twirl Chroma Split Out",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "zoom",
+        "twirl"
+      ],
+      "duration": 0.9,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 260,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "twirl",
+          "name": "Twirl °",
+          "type": "slider",
+          "default": 160,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 14,
+          "min": 0,
+          "max": 300
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1 + k*(Math.pow(c.zoom/100, 0.35) - 1) : 1 + k*(c.zoom/100 - 1)",
+        "twirl": "-s*c.twirl",
+        "twirlRadius": "65",
+        "chroma": "k*c.chroma",
+        "chromaMode": "1",
+        "blur": "k*c.blur"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "zoom-twirl-chroma-shake-out",
+      "type": "transition",
+      "name": "Zoom & Twirl Chroma Split & Shake Out",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "zoom",
+        "twirl",
+        "shake"
+      ],
+      "duration": 1.0,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 260,
+          "min": 100,
+          "max": 2000
+        },
+        {
+          "key": "twirl",
+          "name": "Twirl °",
+          "type": "slider",
+          "default": 160,
+          "min": -1440,
+          "max": 1440
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 14,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "shake",
+          "name": "Shake (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "shakeSpeed",
+          "name": "Shake Speed",
+          "type": "slider",
+          "default": 18,
+          "min": 0,
+          "max": 60,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "scale": "h == 0 ? 1 + k*(Math.pow(c.zoom/100, 0.35) - 1) : 1 + k*(c.zoom/100 - 1)",
+        "twirl": "-s*c.twirl",
+        "twirlRadius": "65",
+        "chroma": "k*c.chroma",
+        "chromaMode": "1",
+        "blur": "k*c.blur",
+        "position": "[nz(t*c.shakeSpeed + 1.7)*c.shake*k, nz(t*c.shakeSpeed + 9.1)*c.shake*k]",
+        "rotation": "nz(t*c.shakeSpeed + 4.4)*c.shake*0.04*k"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "chroma-whip-left",
+      "type": "transition",
+      "name": "Chroma Whip Left",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "whip"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 140,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 50,
+          "min": 0,
+          "max": 600
+        }
+      ],
+      "formulas": {
+        "position": "[-s*cw*c.distance/100, 0]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "90",
+        "chroma": "k*c.chroma",
+        "chromaAngle": "0"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "chroma-whip-right",
+      "type": "transition",
+      "name": "Chroma Whip Right",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "whip"
+      ],
+      "duration": 0.5,
+      "easing": "expo",
+      "controls": [
+        {
+          "key": "distance",
+          "name": "Distance %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "blur",
+          "name": "Motion Blur",
+          "type": "slider",
+          "default": 140,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 50,
+          "min": 0,
+          "max": 600
+        }
+      ],
+      "formulas": {
+        "position": "[s*cw*c.distance/100, 0]",
+        "dblur": "k*c.blur",
+        "dblurAngle": "90",
+        "chroma": "k*c.chroma",
+        "chromaAngle": "0"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "chroma-glitch-tr",
+      "type": "transition",
+      "name": "Chroma Glitch",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "glitch"
+      ],
+      "duration": 0.6,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "amount",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "jitter",
+          "name": "Jitter (px)",
+          "type": "slider",
+          "default": 90,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "flash",
+          "name": "Flash",
+          "type": "slider",
+          "default": 20,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "formulas": {
+        "chroma": "k*c.amount*(0.65 + 0.35*nz(t*28 + 3.1))",
+        "chromaAngle": "nz(t*9 + 7.7)*30",
+        "position": "[k > 0.2 ? nz(t*24 + 3.3)*c.jitter*k : 0, k > 0.5 ? nz(t*17 + 8.8)*c.jitter*0.3*k : 0]",
+        "brightness": "k*k*c.flash"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "chroma-flash",
+      "type": "transition",
+      "name": "Chroma Flash",
+      "category": "chroma",
+      "tags": [
+        "transition",
+        "chroma",
+        "flash"
+      ],
+      "duration": 0.6,
+      "easing": "cubic",
+      "controls": [
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 60,
+          "min": 0,
+          "max": 600
+        },
+        {
+          "key": "flash",
+          "name": "Flash",
+          "type": "slider",
+          "default": 70,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "zoom",
+          "name": "Zoom %",
+          "type": "slider",
+          "default": 115,
+          "min": 100,
+          "max": 400
+        }
+      ],
+      "formulas": {
+        "chroma": "k*c.chroma",
+        "chromaMode": "1",
+        "brightness": "k*k*c.flash",
+        "scale": "1 + k*(c.zoom/100 - 1)"
+      },
+      "motionTile": true
+    },
+    {
+      "id": "light-leak-warm",
+      "type": "transition",
+      "name": "Light Leak Warm",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.48,
+          0.12
+        ],
+        "color2": [
+          1,
+          0.2,
+          0.32
+        ],
+        "direction": 0,
+        "scale": 176.0,
+        "speed": 4,
+        "seed": 3
+      }
+    },
+    {
+      "id": "light-leak-golden",
+      "type": "transition",
+      "name": "Light Leak Golden",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.78,
+          0.28
+        ],
+        "color2": [
+          1,
+          0.46,
+          0.08
+        ],
+        "direction": 45,
+        "scale": 208.0,
+        "speed": 3,
+        "seed": 11
+      }
+    },
+    {
+      "id": "light-leak-rose",
+      "type": "transition",
+      "name": "Light Leak Rose",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.38,
+          0.58
+        ],
+        "color2": [
+          0.85,
+          0.22,
+          0.62
+        ],
+        "direction": 180,
+        "scale": 160.0,
+        "speed": 4,
+        "seed": 21
+      }
+    },
+    {
+      "id": "light-leak-cool",
+      "type": "transition",
+      "name": "Light Leak Cool",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          0.35,
+          0.78,
+          1
+        ],
+        "color2": [
+          0.58,
+          0.38,
+          1
+        ],
+        "direction": 135,
+        "scale": 192.0,
+        "speed": 3.5,
+        "seed": 31
+      }
+    },
+    {
+      "id": "light-leak-film-burn",
+      "type": "transition",
+      "name": "Light Leak Film Burn",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.1,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 45,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.36,
+          0.05
+        ],
+        "color2": [
+          1,
+          0.08,
+          0.02
+        ],
+        "direction": 270,
+        "scale": 128.0,
+        "speed": 6,
+        "seed": 41,
+        "mode": "add"
+      }
+    },
+    {
+      "id": "light-leak-prism",
+      "type": "transition",
+      "name": "Light Leak Prism",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        },
+        {
+          "key": "chroma",
+          "name": "Chroma (px)",
+          "type": "slider",
+          "default": 30,
+          "min": 0,
+          "max": 400
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k",
+        "chroma": "k*c.chroma",
+        "chromaMode": "1"
+      },
+      "leak": {
+        "color1": [
+          0.3,
+          1,
+          0.9
+        ],
+        "color2": [
+          1,
+          0.3,
+          0.85
+        ],
+        "direction": 90,
+        "scale": 184.0,
+        "speed": 4,
+        "seed": 51
+      }
+    },
+    {
+      "id": "light-leak-sunflare",
+      "type": "transition",
+      "name": "Light Leak Sunflare",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.3,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 50,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.96,
+          0.78
+        ],
+        "color2": [
+          1,
+          0.72,
+          0.3
+        ],
+        "direction": 135,
+        "scale": 352.0,
+        "speed": 2.5,
+        "seed": 61
+      }
+    },
+    {
+      "id": "light-leak-sweep",
+      "type": "transition",
+      "name": "Light Leak Sweep",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.0,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 40,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        },
+        {
+          "key": "direction",
+          "name": "Comes From (angle)",
+          "type": "angle",
+          "default": 0
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.62,
+          0.18
+        ],
+        "color2": [
+          1,
+          0.28,
+          0.45
+        ],
+        "direction": "c.direction",
+        "scale": 224.0,
+        "speed": 12,
+        "seed": 71
+      }
+    },
+    {
+      "id": "light-leak-soft",
+      "type": "transition",
+      "name": "Light Leak Soft",
+      "category": "light",
+      "tags": [
+        "transition",
+        "light leak",
+        "leak"
+      ],
+      "duration": 1.8,
+      "easing": "sine",
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 55,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "bright",
+          "name": "Brightness",
+          "type": "slider",
+          "default": 15,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "blur",
+          "name": "Blur",
+          "type": "slider",
+          "default": 0,
+          "min": 0,
+          "max": 200
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity * Math.pow(k, 0.55)",
+        "brightness": "c.bright * k*k",
+        "blur": "c.blur*k*k"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.7,
+          0.45
+        ],
+        "color2": [
+          1,
+          0.5,
+          0.55
+        ],
+        "direction": 30,
+        "scale": 240.0,
+        "speed": 2,
+        "seed": 81
+      }
+    },
+    {
+      "id": "light-leak-drift",
+      "type": "animation",
+      "name": "Light Leak Drift",
+      "category": "light",
+      "tags": [
+        "light leak",
+        "leak",
+        "loop",
+        "overlay"
+      ],
+      "slots": [
+        "loop"
+      ],
+      "controls": [
+        {
+          "key": "intensity",
+          "name": "Leak Intensity %",
+          "type": "slider",
+          "default": 60,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "direction",
+          "name": "Comes From (angle)",
+          "type": "angle",
+          "default": 20
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "type": "slider",
+          "default": 2,
+          "min": 0,
+          "max": 20,
+          "step": 0.1
+        }
+      ],
+      "formulas": {
+        "leak": "c.intensity"
+      },
+      "leak": {
+        "color1": [
+          1,
+          0.5,
+          0.15
+        ],
+        "color2": [
+          1,
+          0.25,
+          0.4
+        ],
+        "direction": "c.direction",
+        "scale": 130,
+        "speed": "c.speed",
+        "seed": 5
+      }
     }
   ]
 }

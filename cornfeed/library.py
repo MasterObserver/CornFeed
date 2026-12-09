@@ -1,6 +1,6 @@
 """The user's own library: folders of After Effects projects, templates, EffectCraft files and media.
 
-Point Corn Feed at any folders (Settings › Library). Each file becomes a browsable item with a
+Point CornFeed at any folders (Settings › Library). Each file becomes a browsable item with a
 thumbnail; "prepare" turns it into something FilmCraft can use, cached so it happens once:
 
 | file                                   | becomes                                                    |
@@ -241,7 +241,7 @@ class Library:
                 found = containers.find_projects(os.path.join(work, "x"))
                 if not found:
                     raise containers.ContainerError("no After Effects project inside this file. It may be a Premiere-made "
-                                                    "template or a format Corn Feed can't open.")
+                                                    "template or a format CornFeed can't open.")
                 aep = found[0]
             report = effectcraft.check_aep(aep)
             if check_only:

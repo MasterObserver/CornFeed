@@ -1,4 +1,4 @@
-"""Unit tests for Corn Feed's core (no FilmCraft needed). Run: python3 -m unittest discover tests"""
+"""Unit tests for CornFeed's core (no FilmCraft needed). Run: python3 -m unittest discover tests"""
 
 import io
 import json
@@ -124,6 +124,76 @@ class Presets(unittest.TestCase):
         last = motion["params"]["position"]["keyframes"][-1]["value"]["Vec2"]
         self.assertEqual((last["x"], last["y"]), (1400.0, 700.0))
         self.assertEqual(motion["params"]["scale"]["value"], {"Float": 40.0})
+
+
+    def test_light_leak_transitions_carry_their_own_look(self):
+        cat, _ = catalog()
+        looks = set()
+        for uid in ("cornfeed.starter/light-leak-cool", "cornfeed.starter/light-leak-warm"):
+            it = cat.get(uid)
+            c = B.Contribution(it, "tin", it["duration"])
+            baked = B.bake([c], it["duration"] / 2, 30.0)
+            fx = F.effects_for(baked, "motion", base={}, leak=B.leak_style([c]))
+            leak = [e for e in fx if e["effect"] == "light_leaks"][0]
+            ks = leak["params"]["intensity"]["keyframes"]
+            self.assertGreater(ks[0]["value"]["Float"], ks[-1]["value"]["Float"])   # strongest at the cut
+            looks.add(json.dumps(leak["params"]["c1"]["value"]))
+        self.assertEqual(len(looks), 2)
+
+    def test_chroma_split_keeps_its_angle_and_mode_only_when_it_splits(self):
+        cat, _ = catalog()
+        it = cat.get("cornfeed.starter/zoom-twirl-chroma-in")
+        baked = B.bake([B.Contribution(it, "tout", it["duration"])], 2.0, 30.0)
+        names = [e["effect"] for e in F.effects_for(baked, "motion", base={})]
+        self.assertIn("twirl", names)
+        rgb = [e for e in F.effects_for(baked, "motion", base={}) if e["effect"] == "rgb_split"][0]
+        self.assertEqual(rgb["params"]["mode"]["value"], {"Choice": 1})
+        # zero chroma: no RGB split effect and no stray companions
+        flat = B.bake([B.Contribution(it, "tout", it["duration"], controls={"chroma": 0})], 2.0, 30.0)
+        self.assertNotIn("chroma", flat)
+        self.assertNotIn("chromaMode", flat)
+
+
+class Renaming(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.old = dict(os.environ)
+        os.environ.update({"HOME": self.d, "XDG_DATA_HOME": os.path.join(self.d, "share"), "XDG_CONFIG_HOME": os.path.join(self.d, "cfg"),
+                           "CORNFEED_HOME": os.path.join(self.d, "cf"), "FILMCRAFT_DATA_DIR": os.path.join(self.d, "fc")})
+        os.makedirs(os.path.join(self.d, "Documents", "Corn Feed Library", "Titles"))
+        with open(os.path.join(self.d, "Documents", "Corn Feed Library", "Titles", "mine.aep"), "w") as f:
+            f.write("x")
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.old)
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def test_old_two_word_folders_move_and_the_setting_follows(self):
+        from cornfeed import migrate, paths
+        old = os.path.join(self.d, "Documents", "Corn Feed Library")
+        cfg = {"libraryFolders": [old, "/elsewhere"]}
+        migrate.folders(cfg)
+        new = paths.user_library_dir()
+        self.assertTrue(new.endswith("CornFeed Library"))
+        self.assertTrue(os.path.isfile(os.path.join(new, "Titles", "mine.aep")))
+        self.assertFalse(os.path.exists(old))
+        self.assertEqual(cfg["libraryFolders"], [new, "/elsewhere"])
+        self.assertEqual(migrate.folders(cfg), [])     # nothing left to do the second time
+
+    def test_old_preset_folder_goes_only_when_it_holds_just_presets(self):
+        from cornfeed import migrate, paths
+        old = os.path.join(paths.filmcraft_presets_dir(), "Corn Feed")
+        os.makedirs(old)
+        with open(os.path.join(old, "notes.txt"), "w") as f:
+            f.write("mine")
+        migrate.installed()
+        self.assertTrue(os.path.isdir(old))
+        os.remove(os.path.join(old, "notes.txt"))
+        with open(os.path.join(old, "cornfeed.starter.json"), "w") as f:
+            f.write("{}")
+        migrate.installed()
+        self.assertFalse(os.path.exists(old))
 
 
 class Versions(unittest.TestCase):

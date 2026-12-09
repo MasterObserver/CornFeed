@@ -1,7 +1,7 @@
 # Packs (`cornfeed.pack/1`)
 
 A pack is a folder with a `manifest.json`. Put it in `~/.local/share/cornfeed/packs/` (or install a
-zip with `cornfeed pack install`). The same manifest is read by Corn Feed for After Effects /
+zip with `cornfeed pack install`). The same manifest is read by CornFeed for After Effects /
 Premiere and for FilmCraft.
 
 ```json
@@ -76,6 +76,23 @@ comparisons, `&& || !`, `?:`, `Math.*`). They are parsed by a safe evaluator, ne
 | `dblur`, `dblurAngle` | added | Directional Blur |
 | `wipe` 0…100, `wipeAngle`, `wipeFeather` | strongest wins | Linear Wipe |
 | `position` on a `motionTile` transition | added | Offset (wraps around, no black edges) |
+| `chroma` (px), `chromaAngle`, `chromaMode` (0 linear, 1 radial) | added | RGB Split (EffectCraft: 3D Glasses, linear only) |
+| `twirl` (degrees), `twirlRadius` 0…100 | added | Twirl |
+| `leak` 0…100 | added | Light Leaks (EffectCraft: 4-Color Gradient, Screen) |
+| `brightness` −100…100 | added | ProcAmp Brightness (EffectCraft: Brightness & Contrast) |
+
+A light leak's look comes from the item's `"leak"` object; any value may be a formula of the controls:
+
+```json
+"leak": { "color1": [1, 0.48, 0.12], "color2": [1, 0.2, 0.32], "direction": "c.direction",
+          "scale": 180, "speed": 4, "seed": 3, "mode": "screen" }
+```
+
+`direction` is the angle the light comes from (0 = left, 90 = top), `mode` is `screen`, `add` or
+`overlay`.
+
+In FilmCraft, keep `scale` at 100 % or more on transitions: FilmCraft has no motion tile, so a clip
+scaled below 100 % shows black around it.
 
 Easings: `linear`, `sine`, `cubic`, `quint`, `expo`, `back`, `elastic`, `bounce`.
 

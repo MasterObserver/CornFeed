@@ -1,13 +1,13 @@
-"""Installing Corn Feed as a FilmCraft plugin.
+"""Installing CornFeed as a FilmCraft plugin.
 
 FilmCraft has no plug-in API yet, so "installed into FilmCraft" means the three places FilmCraft
 itself reads and the one door it opens to other programs:
 
-1. ``<FilmCraft data>/Effect Presets/Corn Feed/*.json``: every animation as a native preset in the
-   Effects panel (works with Corn Feed closed);
-2. the Corn Feed panel (this app), started from the app menu or ``cornfeed``, which drives the open
+1. ``<FilmCraft data>/Effect Presets/CornFeed/*.json``: every animation as a native preset in the
+   Effects panel (works with CornFeed closed);
+2. the CornFeed panel (this app), started from the app menu or ``cornfeed``, which drives the open
    FilmCraft window through its agent link (Settings › AI Integrations);
-3. installed versions under Corn Feed's own folder with an atomic ``current`` pointer, so updates
+3. installed versions under CornFeed's own folder with an atomic ``current`` pointer, so updates
    and rollbacks never leave a half-written install.
 
 Nothing is written into FilmCraft's own program files.
@@ -23,7 +23,7 @@ from .version import VERSION
 
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=Corn Feed
+Name=CornFeed
 GenericName=Animation library for FilmCraft
 Comment=Browse and apply animations, transitions and your own After Effects templates in FilmCraft
 Exec={exe} panel
@@ -35,23 +35,23 @@ StartupWMClass=CornFeed
 """
 
 SHIM = """#!/bin/sh
-# Corn Feed launcher. Managed by Corn Feed's installer and updater (`cornfeed uninstall` removes it).
+# CornFeed launcher. Managed by CornFeed's installer and updater (`cornfeed uninstall` removes it).
 CF_HOME="${{CORNFEED_HOME:-{home}}}"
 PY="${{CORNFEED_PYTHON:-$(command -v python3 || command -v python)}}"
-if [ -z "$PY" ]; then echo "Corn Feed needs Python 3.8 or newer" >&2; exit 1; fi
+if [ -z "$PY" ]; then echo "CornFeed needs Python 3.8 or newer" >&2; exit 1; fi
 exec "$PY" "$CF_HOME/current/cornfeed.pyz" "$@"
 """
 
 CMD = """@echo off
-rem Corn Feed launcher. Managed by Corn Feed's installer and updater.
+rem CornFeed launcher. Managed by CornFeed's installer and updater.
 set /p CFV=<"{home}\\current.txt"
 python "{home}\\versions\\%CFV%\\cornfeed.pyz" %*
 """
 
-LIBRARY_README = """Corn Feed Library
+LIBRARY_README = """CornFeed Library
 =================
 
-Drop your own items here (subfolders become categories in Corn Feed's Library tab):
+Drop your own items here (subfolders become categories in CornFeed's Library tab):
 
   .aep / .aepx            After Effects projects       (rendered through EffectCraft)
   .mogrt / .aegraphic     templates with an AE project  (unpacked, rendered through EffectCraft)
@@ -61,7 +61,7 @@ Drop your own items here (subfolders become categories in Corn Feed's Library ta
   .prfpset                effect presets
   video, stills, audio    used as they are
 
-Only add files you made or have a licence to use. Corn Feed opens standard ZIP containers only; it
+Only add files you made or have a licence to use. CornFeed opens standard ZIP containers only; it
 never decrypts or unlocks protected files.
 """
 
@@ -77,7 +77,7 @@ def install(src=None, desktop=True):
     if not src:
         raise updater.UpdateError("run the installer from a cornfeed .pyz, or pass --from path/to/cornfeed.pyz")
     r = updater.install_app(os.path.abspath(src))
-    out["steps"].append("installed Corn Feed %s (previous: %s)" % (r["installed"], r["previous"] or "none"))
+    out["steps"].append("installed CornFeed %s (previous: %s)" % (r["installed"], r["previous"] or "none"))
     home = paths.cornfeed_home()
     bindir = paths.bin_dir()
     os.makedirs(bindir, exist_ok=True)
@@ -100,6 +100,11 @@ def install(src=None, desktop=True):
     if desktop and paths.platform() == "macos":
         out["app"] = _mac_app(shim)
         out["steps"].append("app: %s (in Launchpad and Spotlight)" % out["app"])
+    try:
+        from . import config, migrate
+        out["steps"] += ["renamed: %s" % m for m in migrate.run(config.load())]
+    except Exception as e:
+        out["steps"].append("old \"Corn Feed\" names not moved: %s" % e)
     lib = paths.user_library_dir()
     os.makedirs(lib, exist_ok=True)
     readme = os.path.join(lib, "README.txt")
@@ -144,13 +149,13 @@ def _desktop_entry(shim):
 MAC_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Corn Feed</string>
-<key>CFBundleDisplayName</key><string>Corn Feed</string>
+<key>CFBundleName</key><string>CornFeed</string>
+<key>CFBundleDisplayName</key><string>CornFeed</string>
 <key>CFBundleIdentifier</key><string>local.cornfeed.panel</string>
 <key>CFBundleVersion</key><string>{version}</string>
 <key>CFBundleShortVersionString</key><string>{version}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleExecutable</key><string>Corn Feed</string>
+<key>CFBundleExecutable</key><string>CornFeed</string>
 <key>CFBundleIconFile</key><string>cornfeed</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
@@ -158,19 +163,19 @@ MAC_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def _mac_app(shim):
-    """~/Applications/Corn Feed.app: a tiny launcher bundle that starts the panel (no Dock icon of its own)."""
+    """~/Applications/CornFeed.app: a tiny launcher bundle that starts the panel (no Dock icon of its own)."""
     import pkgutil
     import subprocess
-    app = os.path.join(os.path.expanduser("~"), "Applications", "Corn Feed.app")
+    app = os.path.join(os.path.expanduser("~"), "Applications", "CornFeed.app")
     macos = os.path.join(app, "Contents", "MacOS")
     res = os.path.join(app, "Contents", "Resources")
     os.makedirs(macos, exist_ok=True)
     os.makedirs(res, exist_ok=True)
     with open(os.path.join(app, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
         f.write(MAC_PLIST.format(version=VERSION))
-    exe = os.path.join(macos, "Corn Feed")
+    exe = os.path.join(macos, "CornFeed")
     with open(exe, "w", encoding="utf-8") as f:
-        f.write('#!/bin/sh\n# Starts the Corn Feed panel (a login shell finds python3 the way Terminal does)\n'
+        f.write('#!/bin/sh\n# Starts the CornFeed panel (a login shell finds python3 the way Terminal does)\n'
                 'exec /bin/sh -lc \'"%s" panel\' >/dev/null 2>&1\n' % shim)
     os.chmod(exe, 0o755)
     png = pkgutil.get_data("cornfeed", "ui/icon.png")
@@ -199,10 +204,11 @@ def uninstall(purge=False):
         done += ecpanel.uninstall()
     except OSError:
         pass
-    mac_app = os.path.join(os.path.expanduser("~"), "Applications", "Corn Feed.app")
-    if paths.platform() == "macos" and os.path.isdir(mac_app):
-        shutil.rmtree(mac_app)
-        done.append(mac_app)
+    for name in ("CornFeed.app", "Corn Feed.app"):
+        mac_app = os.path.join(os.path.expanduser("~"), "Applications", name)
+        if paths.platform() == "macos" and os.path.isdir(mac_app):
+            shutil.rmtree(mac_app)
+            done.append(mac_app)
     for p in (os.path.join(paths.bin_dir(), "cornfeed"), os.path.join(paths.bin_dir(), "cornfeed.cmd")):
         if os.path.isfile(p):
             os.remove(p)
@@ -212,10 +218,11 @@ def uninstall(purge=False):
         if os.path.isfile(p):
             os.remove(p)
             done.append(p)
-    pdir = os.path.join(paths.filmcraft_presets_dir(), "Corn Feed")
-    if os.path.isdir(pdir):
-        shutil.rmtree(pdir)
-        done.append(pdir)
+    for name in ("CornFeed", "Corn Feed"):
+        pdir = os.path.join(paths.filmcraft_presets_dir(), name)
+        if os.path.isdir(pdir):
+            shutil.rmtree(pdir)
+            done.append(pdir)
     if purge:
         for p in (paths.cornfeed_home(), paths.cache_dir(), paths.config_dir()):
             if os.path.isdir(p):

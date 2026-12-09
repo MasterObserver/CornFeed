@@ -13,7 +13,7 @@ from . import bake as B
 FORMAT = "filmcraft.effect-presets"
 TPS = B.TICKS_PER_SECOND
 
-# The FilmCraft effects Corn Feed writes, with every parameter and its default (FilmCraft 0.21).
+# The FilmCraft effects CornFeed writes, with every parameter and its default (FilmCraft 0.21).
 # `kind`: f = Float, v = Vec2 (None = auto), b = Bool, c = Choice.
 EFFECTS = {
     "motion": [("position", "v", None), ("scale", "f", 100.0), ("scale_width", "f", 100.0), ("uniform_scale", "b", True),
@@ -26,6 +26,11 @@ EFFECTS = {
     "directional_blur": [("direction", "f", 0.0), ("length", "f", 0.0)],
     "linear_wipe_legacy": [("completion", "f", 0.0), ("angle", "f", 90.0), ("feather", "f", 0.0)],
     "offset": [("shift", "v", None), ("blend", "f", 0.0)],
+    "twirl": [("angle", "f", 0.0), ("radius", "f", 50.0), ("center", "v", None)],
+    "rgb_split": [("mode", "c", 0), ("amount", "f", 0.0), ("angle", "f", 0.0), ("center", "v", None), ("blend", "f", 0.0)],
+    "light_leaks": [("c1", "col", [1.0, 0.45, 0.1, 1.0]), ("c2", "col", [1.0, 0.15, 0.35, 1.0]), ("intensity", "f", 0.0),
+                    ("scale", "f", 100.0), ("direction", "f", 30.0), ("speed", "f", 1.0), ("seed", "f", 0.0), ("mode", "c", 0)],
+    "proc_amp": [("brightness", "f", 0.0), ("contrast", "f", 100.0), ("hue", "f", 0.0), ("saturation", "f", 100.0)],
 }
 
 INTERP = "Linear"
@@ -42,6 +47,9 @@ def pv(kind, v):
         return {"Bool": bool(v)}
     if kind == "c":
         return {"Choice": int(v)}
+    if kind == "col":
+        rgba = [float(x) for x in list(v)[:4]] + [1.0] * (4 - len(list(v)[:4]))
+        return {"Color": rgba}
     raise ValueError(kind)
 
 
@@ -80,13 +88,14 @@ def _track(baked, ch, times, neutral, scale=1.0, add=0.0, t_shift=0.0):
     return [(ticks(t + t_shift), add + scale * B.value_at(tr, t, neutral)) for t in times]
 
 
-def effects_for(baked, profile, base=None, frame=(1920, 1080), t_shift=0.0, motion_blur=False, keep=None):
+def effects_for(baked, profile, base=None, frame=(1920, 1080), t_shift=0.0, motion_blur=False, keep=None, leak=None):
     """Turn baked channels into EffectInstances.
 
     base: the clip's current state for the motion profile:
       {"position": [x, y], "scale": %, "scale_width": %, "uniform_scale": bool, "rotation": deg,
        "anchor": [x, y] | None, "anti_flicker": f, "opacity": %, "blend": n}
     keep: {effect: {param: raw Param}} parameters to carry over unchanged (the user's own keyframes)
+    leak: the light-leak look (``bake.leak_style``) when the ``leak`` channel is present
     """
     base = dict(base or {})
     cx, cy = frame[0] / 2.0, frame[1] / 2.0
@@ -174,7 +183,35 @@ def effects_for(baked, profile, base=None, frame=(1920, 1080), t_shift=0.0, moti
                 if not B.is_constant(tr):
                     keys[pid] = _track(baked, ch, keys_for(ch), 0.0, t_shift=t_shift)
         out.append(instance("linear_wipe_legacy", vals, keys))
+    if "twirl" in baked:
+        keys = {"angle": _track(baked, "twirl", keys_for("twirl"), 0.0, t_shift=t_shift)}
+        vals = {}
+        _static_or_keys(baked, "twirlRadius", "radius", keys, vals, keys_for, t_shift)
+        out.append(instance("twirl", vals, keys))
+    if "chroma" in baked:
+        keys = {"amount": _track(baked, "chroma", keys_for("chroma"), 0.0, t_shift=t_shift)}
+        vals = {}
+        _static_or_keys(baked, "chromaAngle", "angle", keys, vals, keys_for, t_shift)
+        mode = baked.get("chromaMode")
+        vals["mode"] = 1 if mode and mode[0][1] >= 0.5 else 0
+        out.append(instance("rgb_split", vals, keys))
+    if "leak" in baked:
+        st = leak or {}
+        vals = {"c1": list(st.get("color1", [1.0, 0.45, 0.1])) + [1.0], "c2": list(st.get("color2", [1.0, 0.15, 0.35])) + [1.0],
+                "scale": float(st.get("scale", 100.0)), "direction": float(st.get("direction", 30.0)),
+                "speed": float(st.get("speed", 1.0)), "seed": float(st.get("seed", 0.0)), "mode": int(st.get("mode", 0))}
+        out.append(instance("light_leaks", vals, {"intensity": _track(baked, "leak", keys_for("leak"), 0.0, t_shift=t_shift)}))
+    if "bright" in baked:
+        out.append(instance("proc_amp", {}, {"brightness": _track(baked, "bright", keys_for("bright"), 0.0, t_shift=t_shift)}))
     return out
+
+
+def _static_or_keys(baked, ch, pid, keys, vals, keys_for, t_shift):
+    tr = baked.get(ch)
+    if tr:
+        vals[pid] = tr[0][1]
+        if not B.is_constant(tr):
+            keys[pid] = _track(baked, ch, keys_for(ch), 0.0, t_shift=t_shift)
 
 
 def _same(a, b):
@@ -187,7 +224,7 @@ def _same(a, b):
 
 
 def _carry(inst, old, animated):
-    """Keep the user's own params (with their keyframes) that Corn Feed does not animate."""
+    """Keep the user's own params (with their keyframes) that CornFeed does not animate."""
     if not old:
         return
     for pid, raw in old.items():

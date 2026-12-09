@@ -1,8 +1,8 @@
-"""EffectCraft as Corn Feed's After Effects engine.
+"""EffectCraft as CornFeed's After Effects engine.
 
 FilmCraft (like any editor) can't open After Effects projects or motion graphics templates. EffectCraft
 can import ``.aep`` / ``.aepx`` (``file.importAep``, with an exact report of anything it can't bring
-over), open its own ``.ectemplate`` / ``.ecproj`` and Lottie, and render with alpha. Corn Feed uses
+over), open its own ``.ectemplate`` / ``.ecproj`` and Lottie, and render with alpha. CornFeed uses
 its command-line tool:
 
     check   file.importAep {dryRun: true}       -> compatibility report (nothing written)
@@ -49,7 +49,7 @@ def _run(args, timeout=TIMEOUT, cwd=None):
     exe = cli_cmd()
     if not exe:
         raise EffectCraftError("EffectCraft's command-line tool (effectcraft-cli) was not found. Install EffectCraft "
-                               "or set its folder in Corn Feed's settings.")
+                               "or set its folder in CornFeed's settings.")
     try:
         p = subprocess.run(exe + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, cwd=cwd)
     except subprocess.TimeoutExpired:

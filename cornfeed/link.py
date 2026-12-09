@@ -4,7 +4,7 @@ Three ways in, tried in this order:
 
 1. **Agent link** (the open window). FilmCraft publishes ``agent-connection.json`` in its data folder
    while *Settings › AI Integrations › Let AI agents use this window* is on: the loopback port and
-   the owner-only token file. Corn Feed signs in with the challenge handshake, so the token never
+   the owner-only token file. CornFeed signs in with the challenge handshake, so the token never
    crosses the wire, and checks the app's proof before sending anything.
 2. **Control port**: ``filmcraft --control <port>`` with ``FILMCRAFT_CONTROL_TOKEN`` (or ``_FILE``) set,
    for scripted sessions.

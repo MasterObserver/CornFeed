@@ -1,4 +1,4 @@
-"""Which clips Corn Feed manages, per project and sequence (so trims can re-bake them)."""
+"""Which clips CornFeed manages, per project and sequence (so trims can re-bake them)."""
 
 import json
 import os

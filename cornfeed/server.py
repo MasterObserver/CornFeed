@@ -352,7 +352,7 @@ def _service_file():
 
 
 def running_service():
-    """The address of a Corn Feed service already running for this user, or None."""
+    """The address of a CornFeed service already running for this user, or None."""
     try:
         with open(_service_file(), "r", encoding="utf-8") as f:
             d = json.load(f)
@@ -391,7 +391,7 @@ def serve(port=0, open_window=True, prefer="live", headless_cli=None, token=None
     if reuse and prefer == "live" and not token and not port:
         existing = running_service()
         if existing:
-            sys.stderr.write("Corn Feed is already running: %s\n" % existing["url"])
+            sys.stderr.write("CornFeed is already running: %s\n" % existing["url"])
             if open_window:
                 app_window(existing["url"])
             return
@@ -425,7 +425,7 @@ def serve(port=0, open_window=True, prefer="live", headless_cli=None, token=None
                     httpd.shutdown()
                     return
         threading.Thread(target=reaper, daemon=True).start()
-    sys.stderr.write("Corn Feed panel: %s\n" % url)
+    sys.stderr.write("CornFeed panel: %s\n" % url)
     if ready:
         ready(url, httpd)
     if open_window:
