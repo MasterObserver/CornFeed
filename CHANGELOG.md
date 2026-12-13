@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Bug fixes and improvements.
+
 ## 0.5.0
 
 - Chroma Split effects, Zoom & Twirl Chroma Split transitions, nine light leak transitions, one-word CornFeed name
