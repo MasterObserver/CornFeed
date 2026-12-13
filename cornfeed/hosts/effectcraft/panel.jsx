@@ -102,9 +102,49 @@ function cf_httpGet(endpoint) { return cf_httpRaw('GET', endpoint, null); }
 function cf_httpPost(endpoint, body) { return cf_httpRaw('POST', endpoint, body); }
 
 // ------------------------------------------------------------------ catalog & pack data
-var CF_FILTERS = ['All', 'In', 'Out', 'Loop', 'Text', 'Transitions'];
-var cf_state = { query: '', filter: 0, cat: 0, list: [], sel: null, t0: 0, tick: 0, task: null, cats: [], scrub: null };
+var CF_FILTERS = ['All', 'Favorites', 'Recent', 'In', 'Out', 'Loop', 'Text', 'Transitions'];
+var cf_state = { query: '', filter: 0, cat: 0, list: [], sel: null, t0: 0, tick: 0, task: null, cats: [], scrub: null, playing: true };
 var cf_ui = {};
+
+// ------------------------------------------------------------------ favorites & recents (persist via app.settings)
+var cf_favs = {};
+var cf_recents = [];
+var CF_MAX_RECENTS = 25;
+
+function cf_loadFavorites() {
+    try {
+        var raw = app.settings.getSetting('CornFeed', 'favorites');
+        if (raw) { var arr = raw.split(','); for (var i = 0; i < arr.length; i++) { if (arr[i]) { cf_favs[arr[i]] = true; } } }
+    } catch (e) { }
+}
+function cf_saveFavorites() {
+    var arr = [];
+    for (var k in cf_favs) { if (cf_favs.hasOwnProperty(k) && cf_favs[k]) { arr.push(k); } }
+    try { app.settings.saveSetting('CornFeed', 'favorites', arr.join(',')); } catch (e) { }
+}
+function cf_toggleFavorite() {
+    var p = cf_state.sel;
+    if (!p) { cf_status('Select an animation first.'); return; }
+    if (cf_favs[p.id]) { delete cf_favs[p.id]; cf_status('Removed from favorites.'); }
+    else { cf_favs[p.id] = true; cf_status('Added to favorites.'); }
+    cf_saveFavorites();
+    cf_refreshList();
+}
+function cf_loadRecents() {
+    try {
+        var raw = app.settings.getSetting('CornFeed', 'recents');
+        if (raw) { cf_recents = raw.split(','); }
+    } catch (e) { }
+}
+function cf_saveRecents() {
+    try { app.settings.saveSetting('CornFeed', 'recents', cf_recents.join(',')); } catch (e) { }
+}
+function cf_addRecent(id) {
+    for (var i = cf_recents.length - 1; i >= 0; i--) { if (cf_recents[i] === id) { cf_recents.splice(i, 1); } }
+    cf_recents.unshift(id);
+    if (cf_recents.length > CF_MAX_RECENTS) { cf_recents.length = CF_MAX_RECENTS; }
+    cf_saveRecents();
+}
 
 function cf_loadCatalog() {
     var P = CF.presets;
@@ -218,12 +258,21 @@ function cf_stillTime(p, slot) {
 }
 function cf_draw() {
     var g = this.graphics, W = this.size.width, H = this.size.height;
-    g.newPath(); g.rectPath(0, 0, W, H); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [0.08, 0.085, 0.1, 1]));
-    var pen = g.newPen(g.PenType.SOLID_COLOR, [1, 1, 1, 0.05], 1);
-    for (var gx = 1; gx < 12; gx++) { g.newPath(); g.moveTo(W * gx / 12, 0); g.lineTo(W * gx / 12, H); g.strokePath(pen); }
+    // background with subtle gradient feel (two-tone)
+    g.newPath(); g.rectPath(0, 0, W, H);
+    g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [0.07, 0.075, 0.09, 1]));
+    // subtle grid
+    var gridPen = g.newPen(g.PenType.SOLID_COLOR, [1, 1, 1, 0.04], 1);
+    for (var gx = 1; gx < 12; gx++) { g.newPath(); g.moveTo(W * gx / 12, 0); g.lineTo(W * gx / 12, H - 6); g.strokePath(gridPen); }
+    // border frame
+    var framePen = g.newPen(g.PenType.SOLID_COLOR, [1, 1, 1, 0.08], 1);
+    g.newPath(); g.rectPath(0.5, 0.5, W - 1, H - 7); g.strokePath(framePen);
     var p = cf_state.sel;
     if (!p) {
-        g.drawString('Pick an animation', g.newPen(g.PenType.SOLID_COLOR, [0.6, 0.6, 0.65, 1], 1), W / 2 - 52, H / 2 - 8);
+        try {
+            g.drawString('Select an animation to preview', g.newPen(g.PenType.SOLID_COLOR, [0.45, 0.45, 0.5, 1], 1), W / 2 - 80, H / 2 - 14, ScriptUI.newFont('dialog', 'REGULAR', 11));
+            g.drawString('▶  Browse  •  Search  •  Apply', g.newPen(g.PenType.SOLID_COLOR, [0.35, 0.35, 0.4, 1], 1), W / 2 - 76, H / 2 + 4, ScriptUI.newFont('dialog', 'REGULAR', 9));
+        } catch (e) { }
         return;
     }
     var slot = cf_previewSlot(p);
@@ -231,7 +280,7 @@ function cf_draw() {
     var time;
     if (cf_state.scrub !== null && cf_state.scrub !== undefined) {
         time = cf_state.scrub * tl;
-    } else if (cf_state.tick > 0) {
+    } else if (cf_state.playing && cf_state.tick > 0) {
         time = (cf_state.tick * 0.05) % (tl + 0.4);
     } else {
         time = cf_stillTime(p, slot);
@@ -241,8 +290,16 @@ function cf_draw() {
     var cw = 860 * S * st.sx, ch = 250 * S * st.sy;
     if (cw < 0) { cw = -cw; }
     if (ch < 0) { ch = -ch; }
-    var cx = W / 2 + st.px * S, cy = H / 2 + st.py * S;
+    var cx = W / 2 + st.px * S, cy = (H - 6) / 2 + st.py * S;
     var col = st.which ? [0.24, 0.84, 0.82] : [0.96, 0.77, 0.19];
+    // ---- A/B clip labels for transitions ----
+    if (p.type === 'transition') {
+        try {
+            var lblFont = ScriptUI.newFont('dialog', 'BOLD', 9);
+            g.drawString('A', g.newPen(g.PenType.SOLID_COLOR, [0.96, 0.77, 0.19, 0.5], 1), 6, 4, lblFont);
+            g.drawString('B', g.newPen(g.PenType.SOLID_COLOR, [0.24, 0.84, 0.82, 0.5], 1), W - 14, 4, lblFont);
+        } catch (e) { }
+    }
     if (st.op > 0.01 && cw > 0.5 && ch > 0.5) {
         var left = -cw / 2, right = cw / 2;
         if (st.wipe > 0) {
@@ -258,6 +315,14 @@ function cf_draw() {
         }
         g.lineTo(cx + pts[0][0] * cs - pts[0][1] * sn, cy + pts[0][0] * sn + pts[0][1] * cs);
         g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [col[0], col[1], col[2], st.op]));
+        // outline for depth
+        g.newPath();
+        for (var i2 = 0; i2 < 4; i2++) {
+            var x2 = cx + pts[i2][0] * cs - pts[i2][1] * sn, y2 = cy + pts[i2][0] * sn + pts[i2][1] * cs;
+            if (i2 === 0) { g.moveTo(x2, y2); } else { g.lineTo(x2, y2); }
+        }
+        g.lineTo(cx + pts[0][0] * cs - pts[0][1] * sn, cy + pts[0][0] * sn + pts[0][1] * cs);
+        g.strokePath(g.newPen(g.PenType.SOLID_COLOR, [col[0], col[1], col[2], st.op * 0.4], 1));
         if (Math.abs(st.rot) < 2 && st.sx > 0.5 && st.sx < 1.6 && right - left > cw * 0.6) {
             var label = p.type === 'text' ? 'CORNFEED'.substring(0, Math.round(8 * st.reveal)) : 'CORNFEED';
             var fs = Math.max(6, Math.round(60 * S * st.sx));
@@ -266,42 +331,61 @@ function cf_draw() {
     }
     if (st.overlay > 0.01) {
         var solid = p.solid || [0, 0, 0];
-        g.newPath(); g.rectPath(0, 0, W, H);
+        g.newPath(); g.rectPath(0, 0, W, H - 6);
         g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [solid[0], solid[1], solid[2], st.overlay]));
     }
     // ---- transition center point marker ----
     if (p.type === 'transition') {
         var centerTime = 0.6 + (p.dur || 0.6) / 2;
-        var progress = (time <= 0) ? 0 : Math.min(1, time / tl);
         var centerProgress = (tl <= 0) ? 0.5 : centerTime / tl;
         var markerX = W * centerProgress;
-        // vertical dashed line at center point
         var cPen = g.newPen(g.PenType.SOLID_COLOR, [1, 0.4, 0.2, 0.9], 2);
-        for (var dy = 0; dy < H; dy += 8) {
-            g.newPath();
-            g.moveTo(markerX, dy);
-            g.lineTo(markerX, Math.min(dy + 4, H));
-            g.strokePath(cPen);
+        for (var dy = 0; dy < H - 6; dy += 8) {
+            g.newPath(); g.moveTo(markerX, dy); g.lineTo(markerX, Math.min(dy + 4, H - 6)); g.strokePath(cPen);
         }
-        // small diamond at center
         var dSize = 5;
         g.newPath();
-        g.moveTo(markerX, H - 14 - dSize);
-        g.lineTo(markerX + dSize, H - 14);
-        g.lineTo(markerX, H - 14 + dSize);
-        g.lineTo(markerX - dSize, H - 14);
-        g.lineTo(markerX, H - 14 - dSize);
+        g.moveTo(markerX, H - 20 - dSize); g.lineTo(markerX + dSize, H - 20);
+        g.lineTo(markerX, H - 20 + dSize); g.lineTo(markerX - dSize, H - 20);
+        g.lineTo(markerX, H - 20 - dSize);
         g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [1, 0.4, 0.2, 1]));
-        // label
-        try {
-            g.drawString('CENTER', g.newPen(g.PenType.SOLID_COLOR, [1, 0.4, 0.2, 0.8], 1), markerX - 16, H - 8, ScriptUI.newFont('dialog', 'BOLD', 8));
-        } catch (e) { }
+        try { g.drawString('CENTER', g.newPen(g.PenType.SOLID_COLOR, [1, 0.4, 0.2, 0.8], 1), markerX - 16, H - 14, ScriptUI.newFont('dialog', 'BOLD', 8)); } catch (e) { }
+    }
+    // ---- progress bar at bottom ----
+    var progress = (tl <= 0) ? 0 : Math.min(1, time / tl);
+    g.newPath(); g.rectPath(0, H - 5, W, 5);
+    g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [0.12, 0.13, 0.15, 1]));
+    if (progress > 0.001) {
+        var barCol = p.type === 'transition' ? [1, 0.4, 0.2] : [0.35, 0.78, 0.95];
+        g.newPath(); g.rectPath(0, H - 5, W * progress, 5);
+        g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [barCol[0], barCol[1], barCol[2], 0.9]));
+    }
+    // ---- playhead position dot ----
+    if (progress > 0 && progress < 1) {
+        var dotX = W * progress;
+        g.newPath(); g.ellipsePath(dotX - 3.5, H - 6, 7, 7);
+        g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [1, 1, 1, 0.9]));
+    }
+    // ---- timecode in top-right ----
+    try {
+        var tc = (Math.round(time * 100) / 100).toFixed(2) + 's';
+        g.drawString(tc, g.newPen(g.PenType.SOLID_COLOR, [0.5, 0.5, 0.55, 0.7], 1), W - 36, 4, ScriptUI.newFont('dialog', 'REGULAR', 8));
+    } catch (e) { }
+    // ---- slot label in top-left (unless transition has A/B labels) ----
+    if (p.type !== 'transition') {
+        try { g.drawString(CF.presets.SLOTS[slot].label, g.newPen(g.PenType.SOLID_COLOR, [0.5, 0.5, 0.55, 0.7], 1), 6, 4, ScriptUI.newFont('dialog', 'REGULAR', 8)); } catch (e) { }
     }
 }
 
 // ------------------------------------------------------------------ catalog filtering
 function cf_matches(p) {
     var f = CF_FILTERS[cf_state.filter];
+    if (f === 'Favorites' && !cf_favs[p.id]) { return false; }
+    if (f === 'Recent') {
+        var found = false;
+        for (var ri = 0; ri < cf_recents.length; ri++) { if (cf_recents[ri] === p.id) { found = true; break; } }
+        if (!found) { return false; }
+    }
     if (f === 'In' && p.slots.indexOf('in') < 0 && p.slots.indexOf('textIn') < 0) { return false; }
     if (f === 'Out' && p.slots.indexOf('out') < 0 && p.slots.indexOf('textOut') < 0) { return false; }
     if (f === 'Loop' && p.slots.indexOf('loop') < 0) { return false; }
@@ -327,10 +411,22 @@ function cf_refreshList() {
     lb.removeAll();
     cf_state.list = [];
     var all = CF.presets.all;
+    var matched = [];
     for (var i = 0; i < all.length; i++) {
         if (!cf_matches(all[i])) { continue; }
-        cf_state.list.push(all[i]);
-        lb.add('item', all[i].name + '   —   ' + cf_slotLabel(all[i]));
+        matched.push(all[i]);
+    }
+    // sort recents by recency order
+    if (CF_FILTERS[cf_state.filter] === 'Recent') {
+        var byId = {};
+        for (var m = 0; m < matched.length; m++) { byId[matched[m].id] = matched[m]; }
+        matched = [];
+        for (var r = 0; r < cf_recents.length; r++) { if (byId[cf_recents[r]]) { matched.push(byId[cf_recents[r]]); } }
+    }
+    for (var j = 0; j < matched.length; j++) {
+        cf_state.list.push(matched[j]);
+        var star = cf_favs[matched[j].id] ? '★ ' : '';
+        lb.add('item', star + matched[j].name + '   —   ' + cf_slotLabel(matched[j]));
     }
     cf_ui.count.text = cf_state.list.length + ' of ' + all.length;
     if (cf_state.list.length) { lb.selection = 0; } else { cf_state.sel = null; cf_updateButtons(); }
@@ -343,6 +439,30 @@ function cf_updateButtons() {
     b.loop.enabled = has('loop');
     b.cut.enabled = !!p && p.type === 'transition';
     cf_ui.detail.text = p ? (p.packName + ' › ' + p.group + (p.type === 'transition' ? '' : '   ·   ' + (p.dur || 0.6) + ' s')) : '';
+    // Favorite button state
+    if (cf_ui.favBtn) {
+        cf_ui.favBtn.text = (p && cf_favs[p.id]) ? '★' : '☆';
+        cf_ui.favBtn.enabled = !!p;
+    }
+    // Play/Pause button state
+    if (cf_ui.playBtn) {
+        cf_ui.playBtn.text = cf_state.playing ? '❚❚' : '▶';
+    }
+    // Layer count
+    if (cf_ui.layerCount) {
+        try {
+            var c = app.project.activeItem;
+            if (c && c instanceof CompItem && c.selectedLayers.length > 0) {
+                cf_ui.layerCount.text = c.selectedLayers.length + ' layer' + (c.selectedLayers.length > 1 ? 's' : '') + ' selected';
+            } else {
+                cf_ui.layerCount.text = '';
+            }
+        } catch (e) { cf_ui.layerCount.text = ''; }
+    }
+    // Service status
+    if (cf_ui.svcDot) {
+        cf_ui.svcDot.text = cf_svc.url ? '●' : '○';
+    }
 }
 
 // ------------------------------------------------------------------ applying
@@ -355,6 +475,7 @@ function cf_apply(which) {
             var plan = CF.exprgen.buildTransitionPlan(p.id, {});
             var r = CF.api.transition({ plan: plan });
             cf_status(p.name + ' added at the current time.' + cf_warn(r));
+            cf_addRecent(p.id);
             return;
         }
         var slot = which;
@@ -372,6 +493,7 @@ function cf_apply(which) {
         var res = plans.length ? CF.api.applyPlans({ label: p.name + ' ' + CF.presets.SLOTS[slot].label, plans: plans }) : { warnings: [] };
         res.warnings = skipped.concat(res.warnings || []);
         cf_status(p.name + ' (' + CF.presets.SLOTS[slot].label + ') on ' + plans.length + ' layer' + (plans.length === 1 ? '' : 's') + '.' + cf_warn(res));
+        cf_addRecent(p.id);
         cf_refreshEdit();
     } catch (e) {
         cf_status('Could not apply: ' + (e && e.message ? e.message : e));
@@ -490,7 +612,7 @@ function cf_setDuration(side) {
 }
 
 // ------------------------------------------------------------------ the Library tab
-var cf_lib = { items: [], folders: [], cats: [], filter: '', kind: 'all', catIdx: 0, sel: null, loaded: false };
+var cf_lib = { items: [], folders: [], cats: [], filter: '', kind: 'all', catIdx: 0, sel: null, loaded: false, sortMode: 0 };
 var CF_LIB_KINDS = ['All', 'Video', 'Image', 'Audio', 'AE Project', 'AE Template', 'Mogrt', 'Lottie'];
 var CF_LIB_KIND_MAP = { 'Video': 'video', 'Image': 'image', 'Audio': 'audio', 'AE Project': 'ae-project', 'AE Template': 'ae-template', 'Mogrt': 'mogrt', 'Lottie': 'lottie' };
 
@@ -552,6 +674,13 @@ function cf_filterLibrary() {
         }
         shown.push(it);
     }
+    // sort
+    var sm = cf_lib.sortMode || 0;
+    if (sm === 0) { shown.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }); }
+    else if (sm === 1) { shown.sort(function (a, b) { return a.name.toLowerCase() > b.name.toLowerCase() ? -1 : 1; }); }
+    else if (sm === 2) { shown.sort(function (a, b) { return (b.mtime || 0) - (a.mtime || 0); }); }
+    else if (sm === 3) { shown.sort(function (a, b) { return (a.mtime || 0) - (b.mtime || 0); }); }
+    else if (sm === 4) { shown.sort(function (a, b) { return (b.size || 0) - (a.size || 0); }); }
     for (var s = 0; s < shown.length; s++) {
         var label = shown[s].name + '  —  ' + shown[s].kind;
         if (shown[s].tags && shown[s].tags.length) { label += '  [' + shown[s].tags.join(', ') + ']'; }
@@ -636,7 +765,7 @@ function cf_libEditTags() {
 }
 
 // ------------------------------------------------------------------ the Templates tab
-var cf_tpl = { items: [], cats: [], filter: '', catIdx: 0, sel: null, loaded: false };
+var cf_tpl = { items: [], cats: [], filter: '', catIdx: 0, sel: null, loaded: false, sortMode: 0 };
 
 function cf_refreshTemplates() {
     if (!cf_connectService()) {
@@ -700,6 +829,12 @@ function cf_filterTemplates() {
         }
         shown.push(it);
     }
+    // sort
+    var tsm = cf_tpl.sortMode || 0;
+    if (tsm === 0) { shown.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }); }
+    else if (tsm === 1) { shown.sort(function (a, b) { return a.name.toLowerCase() > b.name.toLowerCase() ? -1 : 1; }); }
+    else if (tsm === 2) { shown.sort(function (a, b) { return (b.mtime || 0) - (a.mtime || 0); }); }
+    else if (tsm === 3) { shown.sort(function (a, b) { return (a.mtime || 0) - (b.mtime || 0); }); }
     for (var s = 0; s < shown.length; s++) {
         var kindLabel = shown[s].kind === 'ae-project' ? 'AE Project' : shown[s].kind === 'ae-template' ? 'Template' : shown[s].kind;
         var label = shown[s].name + '  —  ' + kindLabel;
@@ -824,6 +959,110 @@ function cf_tool(fn, args, done) {
     try { var r = CF.api[fn](args || {}); cf_status(done(r)); } catch (e) { cf_status(e.message); }
 }
 
+// ------------------------------------------------------------------ utility tools for motion designers
+function cf_addNull() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var nl = c.layers.addNull();
+        nl.name = 'CornFeed Null';
+        nl.label = 11; // orange label
+        cf_status('Added null object.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_addShape() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sl = c.layers.addShape();
+        sl.name = 'CornFeed Shape';
+        // add a rectangle
+        var grp = sl.property('ADBE Root Vectors Group').addProperty('ADBE Vector Group');
+        grp.addProperty('ADBE Vector Shape - Rect');
+        var fill = grp.addProperty('ADBE Vectors Group').addProperty('ADBE Vector Graphic - Fill');
+        sl.label = 9; // green
+        cf_status('Added shape layer.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_addAdjustment() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sol = c.layers.addSolid([1, 1, 1], 'CornFeed Adjustment', c.width, c.height, c.pixelAspect, c.duration);
+        sol.adjustmentLayer = true;
+        sol.name = 'CornFeed Adjustment';
+        sol.label = 14; // cyan
+        cf_status('Added adjustment layer.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_trimToWorkArea() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sel = c.selectedLayers;
+        if (!sel.length) { cf_status('Select layers to trim.'); return; }
+        var waIn = c.workAreaStart, waOut = c.workAreaStart + c.workAreaDuration;
+        for (var i = 0; i < sel.length; i++) {
+            sel[i].inPoint = waIn;
+            sel[i].outPoint = waOut;
+        }
+        cf_status('Trimmed ' + sel.length + ' layer(s) to work area.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_reverseLayerOrder() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sel = c.selectedLayers;
+        if (sel.length < 2) { cf_status('Select 2+ layers to reverse.'); return; }
+        // collect indices, sort descending
+        var indices = [];
+        for (var i = 0; i < sel.length; i++) { indices.push(sel[i].index); }
+        indices.sort(function (a, b) { return a - b; });
+        // move each layer: first selected goes to last selected position, etc.
+        for (var j = 0; j < Math.floor(indices.length / 2); j++) {
+            c.layer(indices[j]).moveAfter(c.layer(indices[indices.length - 1 - j]));
+        }
+        cf_status('Reversed ' + sel.length + ' layer order.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_parentChain() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sel = c.selectedLayers;
+        if (sel.length < 2) { cf_status('Select 2+ layers to chain.'); return; }
+        // parent each to the next in selection order (top-to-bottom)
+        var sorted = [];
+        for (var i = 0; i < sel.length; i++) { sorted.push(sel[i]); }
+        sorted.sort(function (a, b) { return a.index - b.index; });
+        for (var j = 0; j < sorted.length - 1; j++) {
+            sorted[j].parent = sorted[j + 1];
+        }
+        cf_status('Parented ' + (sorted.length - 1) + ' layer(s) in chain.');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_unparentAll() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sel = c.selectedLayers;
+        if (!sel.length) { cf_status('Select layers to unparent.'); return; }
+        for (var i = 0; i < sel.length; i++) { sel[i].parent = null; }
+        cf_status('Unparented ' + sel.length + ' layer(s).');
+    } catch (e) { cf_status(e.message); }
+}
+function cf_snapToPlayhead() {
+    try {
+        var c = app.project.activeItem;
+        if (!c || !(c instanceof CompItem)) { cf_status('Open a composition first.'); return; }
+        var sel = c.selectedLayers;
+        if (!sel.length) { cf_status('Select layers first.'); return; }
+        for (var i = 0; i < sel.length; i++) { sel[i].startTime = c.time - sel[i].inPoint; }
+        cf_status('Snapped ' + sel.length + ' layer(s) to playhead.');
+    } catch (e) { cf_status(e.message); }
+}
+
 // ------------------------------------------------------------------ building the panel
 function cf_build(container) {
     var win = (container instanceof Panel) ? container : new Window('palette', 'CornFeed', undefined, { resizeable: true });
@@ -838,7 +1077,12 @@ function cf_build(container) {
     try { title.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 14); } catch (e) { }
     head.add('statictext', undefined, 'v' + CF.version).helpTip = 'Updates install with the CornFeed app (it checks GitHub when it starts, or run: cornfeed update).';
     cf_ui.count = head.add('statictext', undefined, '');
-    cf_ui.count.preferredSize = [90, -1];
+    cf_ui.count.preferredSize = [60, -1];
+    cf_ui.count.helpTip = 'Total animations in the catalog';
+    // service status dot
+    cf_ui.svcDot = head.add('statictext', undefined, '●');
+    cf_ui.svcDot.preferredSize = [16, -1];
+    cf_ui.svcDot.helpTip = 'CornFeed service status';
 
     var tabs = win.add('tabbedpanel');
     tabs.alignChildren = ['fill', 'top'];
@@ -854,28 +1098,54 @@ function cf_build(container) {
     var row = tB.add('group');
     row.alignChildren = ['fill', 'center'];
     var search = row.add('edittext', undefined, '');
-    search.preferredSize = [160, -1];
-    search.helpTip = 'Search animations';
+    search.preferredSize = [140, -1];
+    search.helpTip = 'Type to search animations by name';
     var filt = row.add('dropdownlist', undefined, CF_FILTERS);
     filt.selection = 0;
+    filt.helpTip = 'Filter by type, or show Favorites / Recent';
     var catItems = ['All categories'];
     for (var c = 0; c < cf_state.cats.length; c++) { catItems.push(cf_state.cats[c].label); }
     var cat = tB.add('dropdownlist', undefined, catItems);
     cat.selection = 0;
+    cat.helpTip = 'Filter by animation pack / category';
     cf_ui.list = tB.add('listbox', undefined, []);
-    cf_ui.list.preferredSize = [280, 190];
+    cf_ui.list.preferredSize = [280, 180];
+    cf_ui.list.helpTip = 'Select an animation to preview; double-click to apply';
+    // preview and controls row
     cf_ui.preview = tB.add('group');
     cf_ui.preview.preferredSize = [280, 158];
     cf_ui.preview.onDraw = cf_draw;
-    cf_ui.preview.helpTip = 'Move the pointer across the preview to scrub through the animation';
+    cf_ui.preview.helpTip = 'Hover to scrub | Click to toggle play/pause';
     try {
         cf_ui.preview.addEventListener('mousemove', function (e) {
             var w = cf_ui.preview.size ? cf_ui.preview.size.width : 280;
             cf_state.scrub = Math.max(0, Math.min(1, e.clientX / Math.max(1, w)));
         });
         cf_ui.preview.addEventListener('mouseout', function () { cf_state.scrub = null; });
+        cf_ui.preview.addEventListener('click', function () {
+            cf_state.playing = !cf_state.playing;
+            if (cf_state.playing && cf_state.tick === 0) { cf_state.tick = 1; }
+            cf_updateButtons();
+        });
     } catch (e) { }
-    cf_ui.detail = tB.add('statictext', undefined, '');
+    // action row: Fav + Play + detail
+    var actRow = tB.add('group');
+    actRow.alignChildren = ['left', 'center'];
+    cf_ui.favBtn = actRow.add('button', undefined, '☆');
+    cf_ui.favBtn.preferredSize = [28, 24];
+    cf_ui.favBtn.helpTip = 'Toggle favorite on selected animation';
+    cf_ui.favBtn.onClick = function () { cf_toggleFavorite(); cf_updateButtons(); };
+    cf_ui.playBtn = actRow.add('button', undefined, '▶');
+    cf_ui.playBtn.preferredSize = [28, 24];
+    cf_ui.playBtn.helpTip = 'Play / pause animation preview';
+    cf_ui.playBtn.onClick = function () {
+        cf_state.playing = !cf_state.playing;
+        if (cf_state.playing && cf_state.tick === 0) { cf_state.tick = 1; }
+        cf_updateButtons();
+    };
+    cf_ui.detail = actRow.add('statictext', undefined, '');
+    cf_ui.detail.preferredSize = [200, -1];
+    // apply buttons
     var btns = tB.add('group');
     btns.alignChildren = ['fill', 'center'];
     cf_ui.btn = {
@@ -884,17 +1154,24 @@ function cf_build(container) {
         loop: btns.add('button', undefined, 'Loop'),
         cut: btns.add('button', undefined, 'Add Transition')
     };
+    cf_ui.btn.inn.helpTip = 'Apply an In animation to selected layers';
+    cf_ui.btn.out.helpTip = 'Apply an Out animation to selected layers';
+    cf_ui.btn.loop.helpTip = 'Apply a looping animation to selected layers';
+    cf_ui.btn.cut.helpTip = 'Add a transition between two layers';
     cf_ui.btn.inn.onClick = function () { cf_apply('in'); };
     cf_ui.btn.out.onClick = function () { cf_apply('out'); };
     cf_ui.btn.loop.onClick = function () { cf_apply('loop'); };
     cf_ui.btn.cut.onClick = function () { cf_apply('transition'); };
+    // layer count indicator
+    cf_ui.layerCount = tB.add('statictext', undefined, '');
+    cf_ui.layerCount.helpTip = 'Number of layers currently selected in the timeline';
     search.onChanging = function () { cf_state.query = search.text; cf_refreshList(); };
     filt.onChange = function () { cf_state.filter = filt.selection ? filt.selection.index : 0; cf_refreshList(); };
     cat.onChange = function () { cf_state.cat = cat.selection ? cat.selection.index : 0; cf_refreshList(); };
     cf_ui.list.onChange = function () {
         var s = cf_ui.list.selection;
         cf_state.sel = s ? cf_state.list[s.index] : null;
-        cf_state.tick = cf_state.tick > 0 ? 1 : 0;
+        cf_state.tick = cf_state.playing ? 1 : 0;
         cf_updateButtons();
     };
     cf_ui.list.onDoubleClick = function () {
@@ -905,18 +1182,29 @@ function cf_build(container) {
     };
 
     // ---- Edit tab (was Layer) ----
-    cf_ui.editNote = tE.add('statictext', undefined, 'Select layers in the Timeline.', { multiline: true });
+    cf_ui.editNote = tE.add('statictext', undefined, 'Select layers in the Timeline to manage CornFeed animations.', { multiline: true });
     cf_ui.editList = tE.add('listbox', undefined, []);
     cf_ui.editList.preferredSize = [280, 130];
+    cf_ui.editList.helpTip = 'CornFeed animations applied to selected layers';
     var eb = tE.add('group');
     eb.alignChildren = ['fill', 'center'];
-    eb.add('button', undefined, 'Reveal').onClick = cf_revealLayer;
-    eb.add('button', undefined, 'Copy').onClick = cf_copyAnimation;
+    var ebReveal = eb.add('button', undefined, 'Reveal');
+    ebReveal.onClick = cf_revealLayer;
+    ebReveal.helpTip = 'Select the keyframes of the chosen CornFeed animation in the Timeline';
+    var ebCopy = eb.add('button', undefined, 'Copy');
+    ebCopy.onClick = cf_copyAnimation;
+    ebCopy.helpTip = 'Copy the selected animation so you can paste it onto other layers';
     var eb2 = tE.add('group');
     eb2.alignChildren = ['fill', 'center'];
-    eb2.add('button', undefined, 'Remove').onClick = cf_removeSlot;
-    eb2.add('button', undefined, 'Reset').onClick = cf_resetAnimation;
-    tE.add('button', undefined, 'Refresh').onClick = function () { cf_state.editSig = null; cf_refreshEdit(); };
+    var ebRemove = eb2.add('button', undefined, 'Remove');
+    ebRemove.onClick = cf_removeSlot;
+    ebRemove.helpTip = 'Remove the selected CornFeed animation from the layer';
+    var ebReset = eb2.add('button', undefined, 'Reset');
+    ebReset.onClick = cf_resetAnimation;
+    ebReset.helpTip = 'Reset all CornFeed animations on the layer to defaults';
+    var ebRefresh = tE.add('button', undefined, 'Refresh');
+    ebRefresh.onClick = function () { cf_state.editSig = null; cf_refreshEdit(); };
+    ebRefresh.helpTip = 'Refresh the list of CornFeed animations on selected layers';
     var dIn = tE.add('group');
     dIn.add('statictext', undefined, 'In duration (s)').preferredSize = [110, -1];
     cf_ui.durIn = dIn.add('edittext', undefined, '0.6');
@@ -939,10 +1227,15 @@ function cf_build(container) {
     var libRow = tLib.add('group');
     libRow.alignChildren = ['fill', 'center'];
     var libSearch = libRow.add('edittext', undefined, '');
-    libSearch.preferredSize = [160, -1];
+    libSearch.preferredSize = [120, -1];
     libSearch.helpTip = 'Search library by name or tags';
     var libKind = libRow.add('dropdownlist', undefined, CF_LIB_KINDS);
     libKind.selection = 0;
+    libKind.helpTip = 'Filter by file type';
+    var libSortItems = ['Name A-Z', 'Name Z-A', 'Newest', 'Oldest', 'Size'];
+    var libSort = libRow.add('dropdownlist', undefined, libSortItems);
+    libSort.selection = 0;
+    libSort.helpTip = 'Sort order for library items';
     cf_ui.libCat = tLib.add('dropdownlist', undefined, ['All folders']);
     cf_ui.libCat.selection = 0;
     cf_ui.libList = tLib.add('listbox', undefined, []);
@@ -951,14 +1244,23 @@ function cf_build(container) {
     cf_ui.libInfo.preferredSize = [280, 55];
     var libBtns = tLib.add('group');
     libBtns.alignChildren = ['fill', 'center'];
-    libBtns.add('button', undefined, 'Insert').onClick = cf_libInsert;
-    libBtns.add('button', undefined, 'Reveal').onClick = cf_libReveal;
+    var lbInsert = libBtns.add('button', undefined, 'Insert');
+    lbInsert.onClick = cf_libInsert;
+    lbInsert.helpTip = 'Import the selected item into the current project';
+    var lbReveal = libBtns.add('button', undefined, 'Reveal');
+    lbReveal.onClick = cf_libReveal;
+    lbReveal.helpTip = 'Show the selected item in Finder / Explorer';
     var libBtns2 = tLib.add('group');
     libBtns2.alignChildren = ['fill', 'center'];
-    libBtns2.add('button', undefined, 'Edit Tags').onClick = cf_libEditTags;
-    libBtns2.add('button', undefined, 'Add Folder').onClick = cf_libAddFolder;
+    var lbTags = libBtns2.add('button', undefined, 'Edit Tags');
+    lbTags.onClick = cf_libEditTags;
+    lbTags.helpTip = 'Add or edit tags on the selected item for better search';
+    var lbAdd = libBtns2.add('button', undefined, 'Add Folder');
+    lbAdd.onClick = cf_libAddFolder;
+    lbAdd.helpTip = 'Add a folder of assets to your CornFeed library';
     libSearch.onChanging = function () { cf_lib.filter = libSearch.text; cf_filterLibrary(); };
     libKind.onChange = function () { cf_lib.kind = libKind.selection ? libKind.selection.index : 0; cf_filterLibrary(); };
+    libSort.onChange = function () { cf_lib.sortMode = libSort.selection ? libSort.selection.index : 0; cf_filterLibrary(); };
     cf_ui.libCat.onChange = function () { cf_lib.catIdx = cf_ui.libCat.selection ? cf_ui.libCat.selection.index : 0; cf_filterLibrary(); };
     cf_ui.libList.onChange = cf_libSelect;
 
@@ -968,8 +1270,12 @@ function cf_build(container) {
     var tplRow = tTpl.add('group');
     tplRow.alignChildren = ['fill', 'center'];
     var tplSearch = tplRow.add('edittext', undefined, '');
-    tplSearch.preferredSize = [200, -1];
+    tplSearch.preferredSize = [140, -1];
     tplSearch.helpTip = 'Search templates by name or tags';
+    var tplSortItems = ['Name A-Z', 'Name Z-A', 'Newest', 'Oldest'];
+    var tplSort = tplRow.add('dropdownlist', undefined, tplSortItems);
+    tplSort.selection = 0;
+    tplSort.helpTip = 'Sort order for templates';
     cf_ui.tplCat = tTpl.add('dropdownlist', undefined, ['All templates']);
     cf_ui.tplCat.selection = 0;
     cf_ui.tplList = tTpl.add('listbox', undefined, []);
@@ -978,56 +1284,129 @@ function cf_build(container) {
     cf_ui.tplInfo.preferredSize = [280, 70];
     var tplBtns = tTpl.add('group');
     tplBtns.alignChildren = ['fill', 'center'];
-    tplBtns.add('button', undefined, 'Import').onClick = cf_tplImport;
-    tplBtns.add('button', undefined, 'Reveal').onClick = cf_tplReveal;
-    tplBtns.add('button', undefined, 'Edit Tags').onClick = cf_tplEditTags;
+    var tpImp = tplBtns.add('button', undefined, 'Import');
+    tpImp.onClick = cf_tplImport;
+    tpImp.helpTip = 'Import the selected AE project template into the current project';
+    var tpRev = tplBtns.add('button', undefined, 'Reveal');
+    tpRev.onClick = cf_tplReveal;
+    tpRev.helpTip = 'Show the template file in Finder / Explorer';
+    var tpTag = tplBtns.add('button', undefined, 'Edit Tags');
+    tpTag.onClick = cf_tplEditTags;
+    tpTag.helpTip = 'Add or edit tags on this template for better search';
     tplSearch.onChanging = function () { cf_tpl.filter = tplSearch.text; cf_filterTemplates(); };
     cf_ui.tplCat.onChange = function () { cf_tpl.catIdx = cf_ui.tplCat.selection ? cf_ui.tplCat.selection.index : 0; cf_filterTemplates(); };
+    tplSort.onChange = function () { cf_tpl.sortMode = tplSort.selection ? tplSort.selection.index : 0; cf_filterTemplates(); };
     cf_ui.tplList.onChange = cf_tplSelect;
 
     // ---- Tools tab ----
-    tT.add('statictext', undefined, 'Keyframe Wingman (selected keyframes)');
+    // -- Keyframe Wingman --
+    var kwHead = tT.add('statictext', undefined, 'Keyframe Wingman');
+    try { kwHead.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 11); } catch (e) { }
     var inf = tT.add('group');
     inf.add('statictext', undefined, 'Influence %');
     var infV = inf.add('edittext', undefined, '66');
     infV.preferredSize = [50, -1];
+    infV.helpTip = 'Ease influence percentage (higher = more pronounced)';
     var eg = tT.add('group');
     var infl = function () { var v = parseFloat(infV.text); return v > 0 ? Math.min(100, v) : 66; };
-    eg.add('button', undefined, 'Easy Ease').onClick = function () { cf_ease('ease', infl()); };
-    eg.add('button', undefined, 'Ease In').onClick = function () { cf_ease('in', infl()); };
-    eg.add('button', undefined, 'Ease Out').onClick = function () { cf_ease('out', infl()); };
+    var eeBtn = eg.add('button', undefined, 'Easy Ease');
+    eeBtn.onClick = function () { cf_ease('ease', infl()); };
+    eeBtn.helpTip = 'Smooth ease in and out on selected keyframes';
+    var eiBtn = eg.add('button', undefined, 'Ease In');
+    eiBtn.onClick = function () { cf_ease('in', infl()); };
+    eiBtn.helpTip = 'Ease in on selected keyframes';
+    var eoBtn = eg.add('button', undefined, 'Ease Out');
+    eoBtn.onClick = function () { cf_ease('out', infl()); };
+    eoBtn.helpTip = 'Ease out on selected keyframes';
     var eg2 = tT.add('group');
-    eg2.add('button', undefined, 'Linear').onClick = function () { cf_ease('linear'); };
-    eg2.add('button', undefined, 'Hold').onClick = function () { cf_ease('hold'); };
-    eg2.add('button', undefined, 'Reverse').onClick = function () { cf_tool('kfReverse', {}, function () { return 'Reversed.'; }); };
+    var linBtn = eg2.add('button', undefined, 'Linear');
+    linBtn.onClick = function () { cf_ease('linear'); };
+    linBtn.helpTip = 'Set selected keyframes to linear interpolation';
+    var holdBtn = eg2.add('button', undefined, 'Hold');
+    holdBtn.onClick = function () { cf_ease('hold'); };
+    holdBtn.helpTip = 'Set selected keyframes to hold interpolation';
+    var revKf = eg2.add('button', undefined, 'Reverse KF');
+    revKf.onClick = function () { cf_tool('kfReverse', {}, function () { return 'Reversed.'; }); };
+    revKf.helpTip = 'Reverse the order of selected keyframes';
 
-    tT.add('statictext', undefined, 'Anchor point (selected layers)');
+    // -- Anchor Point --
+    var apHead = tT.add('statictext', undefined, 'Anchor Point');
+    try { apHead.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 11); } catch (e) { }
     var grid = tT.add('group');
     grid.orientation = 'column';
     grid.spacing = 2;
     var marks = [['↖', '↑', '↗'], ['←', '•', '→'], ['↙', '↓', '↘']];
+    var markTips = [['Top-left', 'Top-center', 'Top-right'], ['Middle-left', 'Center', 'Middle-right'], ['Bottom-left', 'Bottom-center', 'Bottom-right']];
     for (var gy = 0; gy < 3; gy++) {
         var gr = grid.add('group');
         gr.spacing = 2;
-        for (var gx = 0; gx < 3; gx++) {
-            var ab = gr.add('button', undefined, marks[gy][gx]);
+        for (var gx2 = 0; gx2 < 3; gx2++) {
+            var ab = gr.add('button', undefined, marks[gy][gx2]);
             ab.preferredSize = [34, 24];
-            ab.cfx = gx / 2;
+            ab.cfx = gx2 / 2;
             ab.cfy = gy / 2;
+            ab.helpTip = 'Move anchor to ' + markTips[gy][gx2];
             ab.onClick = function () { var me = this; cf_tool('anchor', { x: me.cfx, y: me.cfy }, function () { return 'Anchor moved.'; }); };
         }
     }
-    tT.add('statictext', undefined, 'Sequence selected layers');
+
+    // -- Layer Sequencer --
+    var sqHead = tT.add('statictext', undefined, 'Layer Sequencer');
+    try { sqHead.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 11); } catch (e) { }
     var sq = tT.add('group');
     sq.add('statictext', undefined, 'Frames apart');
     var sqf = sq.add('edittext', undefined, '3');
     sqf.preferredSize = [50, -1];
-    sq.add('button', undefined, 'Sequence').onClick = function () {
+    sqf.helpTip = 'Number of frames to stagger each layer';
+    var seqBtn = sq.add('button', undefined, 'Sequence');
+    seqBtn.onClick = function () {
         cf_tool('sequenceLayers', { frames: parseFloat(sqf.text) || 0 }, function (r) { return 'Sequenced ' + r.count + ' layers.'; });
     };
+    seqBtn.helpTip = 'Stagger the start times of selected layers';
 
-    cf_ui.status = win.add('statictext', undefined, 'Select layers, pick an animation, click In / Out / Loop.', { multiline: true });
+    // -- Quick Add --
+    var qaHead = tT.add('statictext', undefined, 'Quick Add');
+    try { qaHead.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 11); } catch (e) { }
+    var qa = tT.add('group');
+    qa.alignChildren = ['fill', 'center'];
+    var qNull = qa.add('button', undefined, 'Null');
+    qNull.onClick = cf_addNull;
+    qNull.helpTip = 'Add a null object to the composition';
+    var qShape = qa.add('button', undefined, 'Shape');
+    qShape.onClick = cf_addShape;
+    qShape.helpTip = 'Add a shape layer with a rectangle';
+    var qAdj = qa.add('button', undefined, 'Adjustment');
+    qAdj.onClick = cf_addAdjustment;
+    qAdj.helpTip = 'Add an adjustment layer to the composition';
+
+    // -- Layer Tools --
+    var ltHead = tT.add('statictext', undefined, 'Layer Tools');
+    try { ltHead.graphics.font = ScriptUI.newFont('dialog', 'BOLD', 11); } catch (e) { }
+    var lt = tT.add('group');
+    lt.alignChildren = ['fill', 'center'];
+    var ltTrim = lt.add('button', undefined, 'Trim to Work Area');
+    ltTrim.onClick = cf_trimToWorkArea;
+    ltTrim.helpTip = 'Trim selected layers to the composition work area';
+    var lt2 = tT.add('group');
+    lt2.alignChildren = ['fill', 'center'];
+    var ltRev = lt2.add('button', undefined, 'Reverse Order');
+    ltRev.onClick = cf_reverseLayerOrder;
+    ltRev.helpTip = 'Reverse the stacking order of selected layers';
+    var ltSnap = lt2.add('button', undefined, 'Snap to Playhead');
+    ltSnap.onClick = cf_snapToPlayhead;
+    ltSnap.helpTip = 'Move selected layers so their in-point aligns with the playhead';
+    var lt3 = tT.add('group');
+    lt3.alignChildren = ['fill', 'center'];
+    var ltParent = lt3.add('button', undefined, 'Parent Chain');
+    ltParent.onClick = cf_parentChain;
+    ltParent.helpTip = 'Chain-parent selected layers (top parents to bottom)';
+    var ltUnparent = lt3.add('button', undefined, 'Unparent All');
+    ltUnparent.onClick = cf_unparentAll;
+    ltUnparent.helpTip = 'Remove parenting from all selected layers';
+
+    cf_ui.status = win.add('statictext', undefined, 'Select layers • Pick an animation • Click In / Out / Loop', { multiline: true });
     cf_ui.status.preferredSize = [280, 34];
+    cf_ui.status.helpTip = 'Status messages from CornFeed';
 
     tabs.onChange = function () {
         if (tabs.selection === tE) { cf_state.editSig = null; cf_refreshEdit(); }
@@ -1046,10 +1425,29 @@ function cf_build(container) {
 // called every 50 ms while the panel is open: animates the preview, follows the selection
 function cf_tick() {
     cf_state.tick++;
-    if (cf_state.tick % 20 === 0 && cf_ui.tabs && cf_ui.tabs.selection === cf_ui.tabEdit) { cf_refreshEdit(); }
+    // redraw preview when playing
+    if (cf_state.playing && cf_ui.preview) {
+        try { cf_ui.preview.notify('onDraw'); } catch (e) { }
+    }
+    if (cf_state.tick % 20 === 0) {
+        if (cf_ui.tabs && cf_ui.tabs.selection === cf_ui.tabEdit) { cf_refreshEdit(); }
+        // periodic layer count update
+        if (cf_ui.layerCount) {
+            try {
+                var c = app.project.activeItem;
+                if (c && c instanceof CompItem && c.selectedLayers.length > 0) {
+                    cf_ui.layerCount.text = c.selectedLayers.length + ' layer' + (c.selectedLayers.length > 1 ? 's' : '') + ' selected';
+                } else {
+                    cf_ui.layerCount.text = '';
+                }
+            } catch (e) { }
+        }
+    }
 }
 
 cf_loadCatalog();
+cf_loadFavorites();
+cf_loadRecents();
 var cf_win = cf_build(cf_panelObj);
 cf_refreshList();
 cf_updateButtons();
