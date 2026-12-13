@@ -1,4 +1,4 @@
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 CODENAME = "Cob"
 # Ed25519 public key that release channel manifests must be signed with (hex). The release
 # tooling (tools/release.py) writes the maintainer's key here at build time; an empty key means

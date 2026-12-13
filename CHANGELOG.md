@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Bug fixes and improvements.
+
 ## 0.6.0
 
 - Bug fixes and improvements.
