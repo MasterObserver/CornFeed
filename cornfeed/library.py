@@ -98,6 +98,7 @@ class Library:
                                     if effectcraft.sandboxed() else os.path.join(paths.cache_dir(), "library"))
         self.items = {}
         self._lock = threading.Lock()
+        self._tags = self._load_tags()
 
     # ------------------------------------------------------------ scanning
     def scan(self):
@@ -125,6 +126,7 @@ class Library:
                         "uid": uid, "name": os.path.splitext(n)[0], "file": p, "kind": kind,
                         "category": category, "root": root, "size": _size(p),
                         "needsEffectCraft": kind in ("ae-template", "ae-project", "ectemplate", "ecproj", "lottie"),
+                        "tags": list(self._tags.get(uid, [])),
                     }
         with self._lock:
             self.items = items
@@ -279,6 +281,51 @@ class Library:
 
     def clear_cache(self):
         shutil.rmtree(self.cache, ignore_errors=True)
+
+    # ------------------------------------------------------------ tags
+    def _tags_file(self):
+        return os.path.join(self.cache, "tags.json")
+
+    def _load_tags(self):
+        try:
+            with open(self._tags_file(), "r", encoding="utf-8") as f:
+                d = json.load(f)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_tags(self):
+        os.makedirs(os.path.dirname(self._tags_file()), exist_ok=True)
+        tmp = self._tags_file() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self._tags, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self._tags_file())
+
+    def get_tags(self, uid):
+        return list(self._tags.get(uid, []))
+
+    def set_tags(self, uid, tags):
+        tags = [str(t).strip() for t in tags if str(t).strip()]
+        with self._lock:
+            if tags:
+                self._tags[uid] = tags
+            else:
+                self._tags.pop(uid, None)
+            self._save_tags()
+        return tags
+
+    def all_tags(self):
+        """Every tag in use, with counts."""
+        counts = {}
+        for tags in self._tags.values():
+            for t in tags:
+                counts[t] = counts.get(t, 0) + 1
+        return counts
+
+    def search_by_tags(self, tags):
+        """Return uids of items that have ALL the given tags."""
+        tags = set(t.lower() for t in tags)
+        return [uid for uid, item_tags in self._tags.items() if tags <= set(t.lower() for t in item_tags)]
 
 
 def _first_comp(res):

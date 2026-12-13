@@ -386,6 +386,19 @@ class Service:
             self.lib.scan()
         return {"folders": self.lib.folders, "items": list(self.lib.items.values()), "effectcraft": effectcraft.available()}
 
+    def library_categories(self):
+        """Distinct categories (folder paths) in the library, for folder-tree navigation."""
+        cats = {}
+        for it in self.lib.items.values():
+            c = it["category"]
+            if c not in cats:
+                cats[c] = {"name": c, "count": 0, "kinds": set()}
+            cats[c]["count"] += 1
+            cats[c]["kinds"].add(it["kind"])
+        for c in cats.values():
+            c["kinds"] = sorted(c["kinds"])
+        return {"categories": sorted(cats.values(), key=lambda x: x["name"])}
+
     def library_add(self, folder):
         f = os.path.abspath(os.path.expanduser(folder))
         if not os.path.isdir(f):

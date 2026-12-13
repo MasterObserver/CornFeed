@@ -198,6 +198,10 @@ class Handler(BaseHTTPRequestHandler):
             return svc.library_json()
         if name == "library/item":
             return svc.library_item(q["uid"])
+        if name == "library/tags":
+            return {"tags": svc.lib.all_tags()}
+        if name == "library/categories":
+            return svc.library_categories()
         if name == "job":
             j = svc.jobs.get(q.get("id", ""))
             if not j:
@@ -244,6 +248,8 @@ class Handler(BaseHTTPRequestHandler):
             return svc.library_check(b["uid"])
         if name == "library/insert":
             return svc.library_insert(b["uid"], b.get("comp"), b.get("values"))
+        if name == "library/set-tags":
+            return {"uid": b["uid"], "tags": svc.lib.set_tags(b["uid"], b.get("tags") or [])}
         if name == "reveal":
             it = svc.lib.get(b.get("lib", ""))
             if not it:
